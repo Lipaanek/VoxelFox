@@ -54,4 +54,4 @@ For additional build information and downloadable releases, visit the [Releases]
 
 ![GitHub tag](https://img.shields.io/github/v/tag/Lipaanek/VoxelFox)
 
-<img width="100%" alt="Current state of the game engine." src="https://github.com/user-attachments/assets/f6f6987a-00de-466c-b09d-1ef0f525f947" />
+<img width="100%" alt="VoxelFox editor" src="https://github.com/user-attachments/assets/a2d8930d-3f96-4dcf-8934-f72a03e66fcd" />
