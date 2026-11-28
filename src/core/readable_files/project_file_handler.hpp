@@ -1,21 +1,6 @@
 #pragma once
 
-#include <string>
 #include "project_file.hpp"
-
-// Project file example
-//
-// ; VoxelFox engine configuration file.
-// ; It's best edited using the editor UI and not directly
-// [application]
-// version = "1.9.2"
-// project_name = "My Awesome Game"
-//
-// [input]
-// left = {
-//      "A"
-//      "left" ; left arrow
-// }
 
 class ProjectFileHandler {
 private:
@@ -28,7 +13,6 @@ private:
     void buildProjectFile() const;
 
 public:
-    [[nodiscard]] std::string valueToString(const VariableValue &value) const;
     [[nodiscard]] ProjectFile& getEnv() const;
 
     explicit ProjectFileHandler(ProjectFile& projectFile);

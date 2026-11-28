@@ -4,9 +4,10 @@
 #include <variant>
 #include <unordered_map>
 
+#include "voxelfox_file_handler.hpp"
 #include "../util/file_system.hpp"
 
-using VariableValue = std::variant<int, float, std::string, bool>;
+using VariableValue = FieldValue;
 using ProjectSection = std::unordered_map<std::string, VariableValue>;
 
 struct ProjectFile {
