@@ -38,6 +38,10 @@ build/voxelfox.exe --playback
 `--export` uses the same locked runtime UI mode; it does not itself package or
 export a game.
 
+On Windows, the engine executable statically links the MinGW runtime libraries.
+GLFW is still a DLL, so a standalone build needs `glfw3.dll` beside the
+executable and the `assets/` folder available from the working directory.
+
 To build and run tests, run the following command from the project root:
 ```bash
 make test

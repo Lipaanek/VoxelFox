@@ -6,6 +6,7 @@ THIRDPARTY_CFLAGS = -std=c11 -MMD -MP
 INCLUDES   = -Isrc -Ithirdparty -Ithirdparty/glad -Ithirdparty/GLFW -Ithirdparty/glm -Ithirdparty/tinyfiledialogs -Ithirdparty/lua -Ithirdparty/imgui
 LDFLAGS    = -Lthirdparty
 LDLIBS     = -lglfw3dll -lopengl32 -lgdi32 -lole32 -lcomdlg32
+STATIC_RUNTIME_FLAGS = -static -static-libgcc -static-libstdc++
 
 BUILDDIR   = build
 OBJDIR     = $(BUILDDIR)/obj
@@ -129,13 +130,9 @@ $(shell $(call MKDIR,$(DIRS)))
 -include $(IMGUI_OBJS:.o=.d)
 -include $(CATCH2_OBJ:.o=.d)
 
-GLFW_COPIES = $(BUILDDIR)/glfw3.dll $(BUILDDIR)/libglfw3dll.a
+GLFW_COPIES = $(BUILDDIR)/glfw3.dll
 
 $(BUILDDIR)/glfw3.dll: thirdparty/glfw3.dll
-	-$(call MKDIR,$(BUILDDIR))
-	$(COPY) $(call WINPATH,$<) $(call WINPATH,$@)
-
-$(BUILDDIR)/libglfw3dll.a: thirdparty/libglfw3dll.a
 	-$(call MKDIR,$(BUILDDIR))
 	$(COPY) $(call WINPATH,$<) $(call WINPATH,$@)
 
@@ -144,7 +141,7 @@ $(BUILDDIR)/libglfw3dll.a: thirdparty/libglfw3dll.a
 all: $(TARGET) $(GLFW_COPIES)
 
 $(TARGET): $(OBJS) $(TINYFD_OBJ) $(GLAD_OBJ) $(LUA_OBJS) $(IMGUI_OBJS)
-	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS) $(LDLIBS)
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(STATIC_RUNTIME_FLAGS) $(LDFLAGS) $(LDLIBS)
 
 $(OBJDIR)/%.o: src/%.cpp
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
