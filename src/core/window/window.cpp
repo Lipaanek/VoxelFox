@@ -28,7 +28,6 @@ Window::Window(const WindowSettings &settings)
     glfwMakeContextCurrent(this->m_handle);
 
     glfwWindowHint(GLFW_MAXIMIZED, static_cast<int>(settings.type));
-    glfwSetWindowAttrib(this->m_handle, GLFW_MAXIMIZED, GLFW_TRUE);
     glfwMaximizeWindow(this->m_handle);
 
     if (!gladLoadGL())
