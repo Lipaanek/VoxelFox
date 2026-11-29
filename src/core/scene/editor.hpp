@@ -17,6 +17,11 @@ class LuaScript;
 struct SettingsField {
     Field field;
     bool multilineText = false;
+    struct DropdownOption {
+        std::string label;
+        int value;
+    };
+    std::vector<DropdownOption> dropdownOptions = {};
 };
 
 struct SettingsGroup {
@@ -80,6 +85,19 @@ struct ProjectSettings {
                     .field = {
                         .name = "V-Sync Enabled",
                         .fieldValue = {.value = true}
+                    }
+                },
+                {
+                    .field = {
+                        .name = "MSAA Samples",
+                        .fieldValue = {.value = 2}
+                    },
+                    .dropdownOptions = {
+                        { .label = "0x", .value = 0 },
+                        { .label = "2x", .value = 2 },
+                        { .label = "4x", .value = 4 },
+                        { .label = "8x", .value = 8 },
+                        { .label = "16x", .value = 16 }
                     }
                 },
                 {

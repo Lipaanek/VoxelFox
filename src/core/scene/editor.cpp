@@ -36,10 +36,7 @@ namespace {
         return true;
     }
 
-    void writeProjectSettings(
-        const ProjectFileHandler& projectFileHandler,
-        const ProjectSettings& settings
-    ) {
+    void writeProjectSettings(const ProjectFileHandler& projectFileHandler, const ProjectSettings& settings) {
         for (const auto& group : settings.groups) {
             projectFileHandler.addSection(group.name);
             for (const auto& settingsField : group.fields) {
@@ -94,13 +91,56 @@ namespace {
         }
     }
 
-    void renderField(const std::string& name, FieldValue& field, const bool multilineText = false) {
+    void renderDropdown(
+        const char* label,
+        int& value,
+        const std::vector<SettingsField::DropdownOption>& options
+    ) {
+        std::string preview = std::to_string(value) + "x (unsupported)";
+        for (const auto& option : options) {
+            if (option.value == value) {
+                preview = option.label;
+                break;
+            }
+        }
+
+        if (!ImGui::BeginCombo(label, preview.c_str())) {
+            return;
+        }
+
+        for (std::size_t i = 0; i < options.size(); ++i) {
+            const auto& option = options[i];
+            ImGui::PushID(static_cast<int>(i));
+            const bool selected = option.value == value;
+            if (ImGui::Selectable(option.label.c_str(), selected)) {
+                value = option.value;
+            }
+            if (selected) {
+                ImGui::SetItemDefaultFocus();
+            }
+            ImGui::PopID();
+        }
+
+        ImGui::EndCombo();
+    }
+
+    void renderField(
+        const std::string& name,
+        FieldValue& field,
+        const bool multilineText = false,
+        const std::vector<SettingsField::DropdownOption>* dropdownOptions = nullptr
+    ) {
         ImGui::PushID(name.c_str());
         std::visit([&](auto& value) {
             using T = std::decay_t<decltype(value)>;
 
             if constexpr (std::is_same_v<T, int>) {
-                ImGui::InputInt("##value", &value);
+                if (dropdownOptions != nullptr && !dropdownOptions->empty()) {
+                    renderDropdown("##value", value, *dropdownOptions);
+                }
+                else {
+                    ImGui::InputInt("##value", &value);
+                }
             }
             else if constexpr (std::is_same_v<T, bool>) {
                 ImGui::Checkbox("##value", &value);
@@ -220,17 +260,18 @@ void Editor::renderProjectSettingsWindow() {
                 ImGui::TableSetupColumn("Value");
                 ImGui::TableHeadersRow();
 
-                for (auto&[field, multilineText] : fields) {
+                for (auto& settingsField : fields) {
                     ImGui::TableNextRow();
 
                     ImGui::TableNextColumn();
-                    ImGui::Text("%s", field.name.c_str());
+                    ImGui::Text("%s", settingsField.field.name.c_str());
 
                     ImGui::TableNextColumn();
                     renderField(
-                        field.name,
-                        field.fieldValue,
-                        multilineText
+                        settingsField.field.name,
+                        settingsField.field.fieldValue,
+                        settingsField.multilineText,
+                        &settingsField.dropdownOptions
                     );
                 }
 
