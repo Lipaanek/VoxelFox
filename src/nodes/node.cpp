@@ -18,7 +18,7 @@ Node::Node()
 
 Node::~Node() = default;
 
-void Node::removeChild(const Node *child) {
+void Node::removeChild(const Node* child) {
     const auto it = std::find_if(
             m_children.begin(),
             m_children.end(),
@@ -32,23 +32,23 @@ void Node::removeChild(const Node *child) {
     }
 }
 
-LuaScript *Node::script() const {
+LuaScript* Node::script() const {
     return m_script_.get();
 }
 
-Scene *Node::getScene() const {
+Scene* Node::getScene() const {
     return m_scene;
 }
 
-Node *Node::getParent() const {
+Node* Node::getParent() const {
     return this->m_parent;
 }
 
-const std::vector<std::unique_ptr<Node> > &Node::getChildren() const {
+const std::vector<std::unique_ptr<Node>>& Node::getChildren() const {
     return m_children;
 }
 
-const std::string &Node::getName() const {
+const std::string& Node::getName() const {
     return this->m_name;
 }
 
@@ -56,7 +56,7 @@ std::int64_t Node::getInstanceId() const {
     return this->m_instanceId;
 }
 
-void Node::setName(const std::string &newName) {
+void Node::setName(const std::string& newName) {
     this->m_name = newName;
 }
 

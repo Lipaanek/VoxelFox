@@ -23,10 +23,10 @@ public:
     virtual ~Scene();
 
     void setRoot(std::unique_ptr<Node> newRoot) {
-        m_root = std::move(newRoot);
+        this->m_root = std::move(newRoot);
 
-        if (m_root) {
-            m_root->setScene(this);
+        if (this->m_root) {
+            this->m_root->setScene(this);
         }
     }
 
@@ -41,15 +41,15 @@ public:
     [[nodiscard]] const std::vector<UIElement>& getUIElements() const;
 
     virtual void update(const float dt) {
-        onUpdate(dt);
-        m_lua_.runUpdate(dt);
+        this->onUpdate(dt);
+        this->m_lua_.runUpdate(dt);
     }
 
     void ready() {
         Util::Log::log("Scene ready");
 
-        onReady();
-        m_lua_.runReady();
+        this->onReady();
+        this->m_lua_.runReady();
     }
 
     Lighting& getLighting() {

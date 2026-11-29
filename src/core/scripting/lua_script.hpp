@@ -2,6 +2,7 @@
 
 #include "lua_engine.hpp"
 #include <lua.hpp>
+#include <functional>
 
 class Node;
 namespace Util {
@@ -30,6 +31,7 @@ public:
 
     LoadScriptResult setScript(const char* path, const std::vector<std::string>& flags);
 
+    bool call(const char* name, const std::function<void(lua_State*)>& pushArguments = {}) const;
     void ready() const;
     void update(float dt) const;
 };

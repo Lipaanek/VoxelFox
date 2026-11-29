@@ -124,3 +124,26 @@ TEST_CASE("Removing a node unregisters its per-node Lua lifecycle") {
     REQUIRE(pongCount == 0);
     REQUIRE(tickCount == 0);
 }
+
+TEST_CASE("Node scripts can call named functions with optional Lua arguments") {
+    Scene scene;
+    auto root = std::make_unique<Node3D>("Root");
+    auto node = std::make_unique<Node3D>("Node");
+    Node3D* nodePointer = node.get();
+    root->addChild(std::move(node));
+    scene.setRoot(std::move(root));
+
+    LuaApiRegistry registry;
+    registry.addModule(&LuaVector3Bindings::registerApi);
+    scene.lua().registerApiBindings(registry, { .eventBus = &scene.eventBus() });
+
+    REQUIRE(nodePointer->setScript("tests/assets/script_call.lua", {}).result == LoadResult::Success);
+    REQUIRE(nodePointer->script()->call("no_op"));
+    REQUIRE(nodePointer->script()->call("set_position_from_args", [](lua_State* state) {
+        lua_pushnumber(state, 1.0);
+        lua_pushnumber(state, 2.0);
+        lua_pushnumber(state, 3.0);
+    }));
+    REQUIRE_FALSE(nodePointer->script()->call("missing_function"));
+    REQUIRE(nodePointer->getPosition() == glm::vec3(1.0f, 2.0f, 3.0f));
+}

@@ -175,6 +175,41 @@ void LuaScript::ready() const {
     callLifecycle("ready", 0.0f, false);
 }
 
+bool LuaScript::call(const char* name, const std::function<void(lua_State*)>& pushArguments) const {
+    if (m_environmentRef_ == LUA_NOREF)
+        return false;
+
+    lua_State* L = m_engine_.state();
+    const int originalTop = lua_gettop(L);
+    lua_rawgeti(L, LUA_REGISTRYINDEX, m_environmentRef_);
+    lua_pushstring(L, name);
+    lua_rawget(L, -2);
+    lua_remove(L, -2);
+    if (!lua_isfunction(L, -1)) {
+        lua_settop(L, originalTop);
+        return false;
+    }
+
+    const int argumentsTop = lua_gettop(L);
+    if (pushArguments)
+        pushArguments(L);
+    const int argumentCount = lua_gettop(L) - argumentsTop;
+
+    if (lua_pcall(L, argumentCount, 0, 0) != LUA_OK) {
+        const char* error = lua_tostring(L, -1);
+        Util::Log::error(std::format(
+            "Lua function '{}' failed: {}",
+            name,
+            error ? error : "Unknown Lua error"
+        ));
+        lua_settop(L, originalTop);
+        return false;
+    }
+
+    lua_settop(L, originalTop);
+    return true;
+}
+
 void LuaScript::update(const float dt) const {
     callLifecycle("update", dt, true);
 }
