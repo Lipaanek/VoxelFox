@@ -4,23 +4,44 @@
 #include <stdexcept>
 
 Window::Window(const WindowSettings &settings)
-    : m_callbackContext {.window = this, .inputSystem = nullptr }, m_width(settings.width), m_height(settings.height) {
+    : m_callbackContext {.window = this, .inputSystem = nullptr },
+      m_width(settings.width),
+      m_height(settings.height) {
     if (!glfwInit())
         throw std::runtime_error("Failed to initialize GLFW");
-
-    if (this->m_width <= 0 || this->m_height <= 0) {
-        const GLFWvidmode* mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
-        this->m_width = mode->width;
-        this->m_height = mode->height;
-    }
 
     glfwSetErrorCallback([](const int code, const char* desc) {
         fprintf(stderr, "GLFW error %d: %s\n", code, desc);
     });
 
-    glfwWindowHint(GLFW_SAMPLES, settings.msaaSamples);
+    GLFWmonitor* monitor = nullptr;
+    if (settings.displayMode == WindowDisplayMode::Fullscreen) {
+        monitor = glfwGetPrimaryMonitor();
+        const GLFWvidmode* mode = monitor == nullptr ? nullptr : glfwGetVideoMode(monitor);
+        if (mode == nullptr) {
+            glfwTerminate();
+            throw std::runtime_error("Could not determine the primary monitor's video mode");
+        }
+        m_width = mode->width;
+        m_height = mode->height;
+        glfwWindowHint(GLFW_REFRESH_RATE, mode->refreshRate);
+    }
+    else if (settings.displayMode == WindowDisplayMode::Windowed) {
+        if (settings.width <= 0 || settings.height <= 0) {
+            glfwTerminate();
+            throw std::runtime_error("Windowed resolution width and height must be greater than zero");
+        }
+        m_width = settings.width;
+        m_height = settings.height;
+    }
 
-    this->m_handle = glfwCreateWindow(m_width, m_height, settings.title, nullptr, nullptr);
+    glfwWindowHint(GLFW_SAMPLES, settings.msaaSamples);
+    glfwWindowHint(
+        GLFW_MAXIMIZED,
+        settings.displayMode == WindowDisplayMode::Maximized ? GLFW_TRUE : GLFW_FALSE
+    );
+
+    this->m_handle = glfwCreateWindow(m_width, m_height, settings.title, monitor, nullptr);
 
     if (!this->m_handle) {
         glfwTerminate();
@@ -29,9 +50,9 @@ Window::Window(const WindowSettings &settings)
 
     glfwMakeContextCurrent(this->m_handle);
 
-    glfwWindowHint(GLFW_MAXIMIZED, static_cast<int>(settings.type));
-
-    glfwMaximizeWindow(this->m_handle);
+    if (settings.displayMode == WindowDisplayMode::Maximized) {
+        glfwMaximizeWindow(this->m_handle);
+    }
 
     if (!gladLoadGL())
         throw std::runtime_error("Failed to init glad");

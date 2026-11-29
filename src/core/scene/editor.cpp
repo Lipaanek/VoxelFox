@@ -1,12 +1,19 @@
 #include "editor.hpp"
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+
 #include <format>
 #include <filesystem>
 #include <memory>
 #include <stdexcept>
+#include <system_error>
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include <string_view>
 
 #include "imgui.h"
 #include "imgui_internal.h"
@@ -24,6 +31,90 @@ namespace {
         tinyfd_messageBox("Save Project Failed", error.what(), "ok", "error", 1);
     }
 
+    void reportPlaytestError(const std::exception& error) {
+        const std::string message = std::format("Failed to start Playtest: {}", error.what());
+        Util::Log::error(message);
+        tinyfd_messageBox("Playtest Failed", message.c_str(), "ok", "error", 1);
+    }
+
+    std::wstring quoteWindowsArgument(const std::wstring_view argument) {
+        std::wstring quoted = L"\"";
+        std::size_t backslashes = 0;
+        for (const wchar_t character : argument) {
+            if (character == L'\\') {
+                ++backslashes;
+                continue;
+            }
+
+            if (character == L'"') {
+                quoted.append(backslashes * 2 + 1, L'\\');
+                quoted.push_back(L'"');
+            }
+            else {
+                quoted.append(backslashes, L'\\');
+                quoted.push_back(character);
+            }
+            backslashes = 0;
+        }
+
+        quoted.append(backslashes * 2, L'\\');
+        quoted.push_back(L'"');
+        return quoted;
+    }
+
+    void launchPlaytest(const std::filesystem::path& projectPath) {
+        std::vector<wchar_t> executableBuffer(32768);
+        const DWORD executableLength = GetModuleFileNameW(
+            nullptr,
+            executableBuffer.data(),
+            static_cast<DWORD>(executableBuffer.size())
+        );
+        if (executableLength == 0) {
+            throw std::system_error(
+                static_cast<int>(GetLastError()),
+                std::system_category(),
+                "Could not determine the VoxelFox executable path"
+            );
+        }
+        if (static_cast<std::size_t>(executableLength) >= executableBuffer.size()) {
+            throw std::runtime_error("The VoxelFox executable path exceeds the supported length");
+        }
+
+        const std::filesystem::path executablePath(
+            std::wstring(executableBuffer.data(), executableLength)
+        );
+        const std::filesystem::path absoluteProjectPath =
+            std::filesystem::absolute(projectPath).lexically_normal();
+        std::wstring commandLine = quoteWindowsArgument(executablePath.native());
+        commandLine += L" --playback --project ";
+        commandLine += quoteWindowsArgument(absoluteProjectPath.native());
+
+        STARTUPINFOW startupInfo {};
+        startupInfo.cb = static_cast<DWORD>(sizeof(startupInfo));
+        PROCESS_INFORMATION processInfo {};
+        if (!CreateProcessW(
+            executablePath.c_str(),
+            commandLine.data(),
+            nullptr,
+            nullptr,
+            FALSE,
+            0,
+            nullptr,
+            nullptr,
+            &startupInfo,
+            &processInfo
+        )) {
+            throw std::system_error(
+                static_cast<int>(GetLastError()),
+                std::system_category(),
+                "Could not launch the Playtest process"
+            );
+        }
+
+        CloseHandle(processInfo.hThread);
+        CloseHandle(processInfo.hProcess);
+    }
+
     bool inputString(const char* label, std::string& value) {
         std::vector<char> buffer(value.size() + 4096, '\0');
         value.copy(buffer.data(), value.size());
@@ -34,46 +125,6 @@ namespace {
 
         value = buffer.data();
         return true;
-    }
-
-    void writeProjectSettings(const ProjectFileHandler& projectFileHandler, const ProjectSettings& settings) {
-        for (const auto& group : settings.groups) {
-            projectFileHandler.addSection(group.name);
-            for (const auto& settingsField : group.fields) {
-                projectFileHandler.addVariable(
-                    group.name,
-                    settingsField.field.name,
-                    settingsField.field.fieldValue
-                );
-            }
-        }
-    }
-
-    void readProjectSettings(const ProjectFile& projectFile, ProjectSettings& settings) {
-        for (auto&[name, fields] : settings.groups) {
-            const auto section = projectFile.environment.find(name);
-            if (section == projectFile.environment.end()) {
-                continue;
-            }
-
-            for (auto& settingsField : fields) {
-                const auto field = section->second.find(settingsField.field.name);
-                if (field == section->second.end()) {
-                    continue;
-                }
-
-                if (field->second.value.index() != settingsField.field.fieldValue.value.index()) {
-                    Util::Log::error(std::format(
-                        "Project setting '{}' in section '{}' has an incompatible value type",
-                        settingsField.field.name,
-                        name
-                    ));
-                    continue;
-                }
-
-                settingsField.field.fieldValue = field->second;
-            }
-        }
     }
 
     void setProjectName(ProjectSettings& settings, const std::string& projectName) {
@@ -96,7 +147,7 @@ namespace {
         int& value,
         const std::vector<SettingsField::DropdownOption>& options
     ) {
-        std::string preview = std::to_string(value) + "x (unsupported)";
+        std::string preview = std::format("Unsupported ({})", value);
         for (const auto& option : options) {
             if (option.value == value) {
                 preview = option.label;
@@ -434,6 +485,26 @@ void Editor::renderEditorUI() {
                         saveProject();
                     } catch (const std::exception& error) {
                         reportSaveError(error);
+                    }
+                }
+            }
+
+            if (ImGui::MenuItem("Playtest", nullptr, false, !m_activeProjectPath.empty())) {
+                bool saved = false;
+                try {
+                    saveProject();
+                    saved = true;
+                }
+                catch (const std::exception& error) {
+                    reportSaveError(error);
+                }
+
+                if (saved) {
+                    try {
+                        launchPlaytest(m_activeProjectPath);
+                    }
+                    catch (const std::exception& error) {
+                        reportPlaytestError(error);
                     }
                 }
             }

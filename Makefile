@@ -43,6 +43,7 @@ RUNNER     ?=
 # --- Add new source files to SRCS below ---
 SRCS = \
 	src/main.cpp \
+	src/core/project_settings.cpp \
 	src/scene/demo_scene.cpp \
 	src/core/scene/scene_manager.cpp \
 	src/core/scene/scene.cpp \
@@ -105,6 +106,7 @@ TEST_SRCS = \
 	tests/test_lua_node_scripts.cpp \
 	tests/test_ui_layout.cpp \
 	tests/test_project_file_handler.cpp \
+	tests/test_project_settings.cpp \
 	tests/test_voxelfox_file_handler.cpp \
 	tests/test_resource_manager.cpp \
 	tests/test_scene_file_handler.cpp \
