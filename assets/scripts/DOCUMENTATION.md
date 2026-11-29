@@ -4,6 +4,11 @@ Lua 5.4 does not support `extends` in a local declaration. A node-attached scrip
 gets a `Node` base table whose methods are bound to that specific node. Use Lua's
 standard metatable syntax to inherit those methods:
 
+On the C++ side, `Node::setScript()` may be called before the node enters a
+scene. It returns `LoadResult::Pending` and queues the script for loading when
+the node enters a scene; while pending, `Node::script()` returns `nullptr`.
+Any load failure is reported when activation occurs.
+
 ```lua
 local self = setmetatable({}, Node)
 

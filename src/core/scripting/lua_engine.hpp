@@ -16,6 +16,7 @@ namespace Util {
 
 enum class LoadResult {
     Success,
+    Pending,
     Skipped,
     Failed
 };

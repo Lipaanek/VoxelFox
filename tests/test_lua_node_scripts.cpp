@@ -131,13 +131,15 @@ TEST_CASE("Node scripts can call named functions with optional Lua arguments") {
     auto node = std::make_unique<Node3D>("Node");
     Node3D* nodePointer = node.get();
     root->addChild(std::move(node));
-    scene.setRoot(std::move(root));
 
     LuaApiRegistry registry;
     registry.addModule(&LuaVector3Bindings::registerApi);
     scene.lua().registerApiBindings(registry, { .eventBus = &scene.eventBus() });
 
-    REQUIRE(nodePointer->setScript("tests/assets/script_call.lua", {}).result == LoadResult::Success);
+    REQUIRE(nodePointer->setScript("tests/assets/script_call.lua", {}).result == LoadResult::Pending);
+    REQUIRE(nodePointer->script() == nullptr);
+    scene.setRoot(std::move(root));
+    REQUIRE(nodePointer->script() != nullptr);
     REQUIRE(nodePointer->script()->call("no_op"));
     REQUIRE(nodePointer->script()->call("set_position_from_args", [](lua_State* state) {
         lua_pushnumber(state, 1.0);

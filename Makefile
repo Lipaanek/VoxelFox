@@ -7,7 +7,11 @@ THIRDPARTY_CXXFLAGS = -std=c++20 -MMD -MP
 INCLUDES   = -Isrc -isystem thirdparty -isystem thirdparty/glad -isystem thirdparty/GLFW -isystem thirdparty/glm -isystem thirdparty/tinyfiledialogs -isystem thirdparty/lua -isystem thirdparty/imgui
 LDFLAGS    = -Lthirdparty
 LDLIBS     = -lglfw3dll -lopengl32 -lgdi32 -lole32 -lcomdlg32
-STATIC_RUNTIME_FLAGS = -static -static-libgcc -static-libstdc++
+STATIC_RUNTIME_FLAGS = -static-libgcc -static-libstdc++
+
+# debug
+CXXFLAGS += -g -O0
+CFLAGS   += -g -O0
 
 BUILDDIR   = build
 OBJDIR     = $(BUILDDIR)/obj

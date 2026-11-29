@@ -15,3 +15,7 @@ function update(dt)
     --local position = self.get_position()
     --self.set_position(Vector3.new(position.x, position.y + 2 * dt, position.z))
 end
+
+function enter_tree()
+    print("Node entered a tree")
+end

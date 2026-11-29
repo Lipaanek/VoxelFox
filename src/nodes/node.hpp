@@ -6,18 +6,37 @@
 #include <cstdint>
 
 #include "../core/scripting/lua_script.hpp"
+#include "core/util/util.hpp"
 
 class Scene;
 
 class Node {
+private:
+    std::string m_scriptPath_;
+    std::vector<std::string> m_scriptFlags_;
+    bool m_scriptPending_ = false;
+
+    LoadScriptResult activatePendingScript();
+
 public:
     Node();
     virtual ~Node();
 
     virtual void onTreeEnter(Scene* newScene) {
+        if (this->m_script_ == nullptr) return;
 
+        if (!this->m_script_->call("enter_tree")) {
+            Util::Log::warning("Function 'enter_tree' doesn't exist");
+        }
     }
-    virtual void onTreeExit(Scene* currentScene) {}
+
+    virtual void onTreeExit(Scene* currentScene) {
+        if (this->m_script_ == nullptr) return;
+
+        if (!this->m_script_->call("exit_tree")) {
+            Util::Log::warning("Function 'exit_tree' doesn't exist");
+        }
+    }
 
     void addChild(std::unique_ptr<Node> child);
     void removeChild(const Node* child);

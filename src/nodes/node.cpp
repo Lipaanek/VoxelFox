@@ -62,6 +62,13 @@ void Node::setName(const std::string& newName) {
 
 void Node::setScene(Scene* newScene) {
     this->m_scene = newScene;
+
+    if (m_scene && m_scriptPending_) {
+        const LoadScriptResult result = activatePendingScript();
+        if (result.result != LoadResult::Success)
+            Util::Log::scriptLoadLog(result);
+    }
+
     this->onTreeEnter(newScene);
 
     for (const auto& child : this->m_children) {
@@ -84,23 +91,35 @@ void Node::addChild(std::unique_ptr<Node> child) {
 }
 
 LoadScriptResult Node::setScript(const char* path, const std::vector<std::string>& flags) {
+    m_scriptPath_ = path;
+    m_scriptFlags_ = flags;
+    m_scriptPending_ = true;
+
     if (!m_scene) {
-        constexpr auto message = "Cannot set script: Node has no Scene";
-        Util::Log::error(message);
-        return { .result = LoadResult::Failed, .message = message };
+        return {
+            .result = LoadResult::Pending,
+            .message = "Script will load when Node enters a Scene"
+        };
     }
 
+    const LoadScriptResult result = activatePendingScript();
+    if (result.result != LoadResult::Success)
+        Util::Log::error(result.message);
+    return result;
+}
+
+LoadScriptResult Node::activatePendingScript() {
     m_script_ = std::make_unique<LuaScript>(m_scene->lua(), *this);
 
-    auto result = m_script_->setScript(path, flags);
+    const LoadScriptResult result = m_script_->setScript(m_scriptPath_.c_str(), m_scriptFlags_);
 
     if (result.result == LoadResult::Success) {
         m_scene->lua().addScript(m_script_.get());
     } else {
-        Util::Log::error(result.message);
         m_script_.reset();
     }
 
+    m_scriptPending_ = false;
     return result;
 }
 

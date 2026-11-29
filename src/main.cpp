@@ -61,9 +61,6 @@ int main(const int argc, char* argv[]) {
 
     currentEnvironment->setScene(std::move(scene));
 
-    if (auto* activeScene = sceneManager.getCurrentScene())
-        attachDemoSceneScript(*activeScene);
-
     double lastTime = glfwGetTime();
 
     while (!window.shouldClose()) {

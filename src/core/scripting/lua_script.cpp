@@ -185,6 +185,7 @@ bool LuaScript::call(const char* name, const std::function<void(lua_State*)>& pu
     lua_pushstring(L, name);
     lua_rawget(L, -2);
     lua_remove(L, -2);
+
     if (!lua_isfunction(L, -1)) {
         lua_settop(L, originalTop);
         return false;
@@ -193,6 +194,7 @@ bool LuaScript::call(const char* name, const std::function<void(lua_State*)>& pu
     const int argumentsTop = lua_gettop(L);
     if (pushArguments)
         pushArguments(L);
+
     const int argumentCount = lua_gettop(L) - argumentsTop;
 
     if (lua_pcall(L, argumentCount, 0, 0) != LUA_OK) {

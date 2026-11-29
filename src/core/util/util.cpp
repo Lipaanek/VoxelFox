@@ -23,6 +23,10 @@ namespace Log {
             case LoadResult::Success:
                 break;
 
+            case LoadResult::Pending:
+                Util::Log::log(result.message);
+                break;
+
             case LoadResult::Skipped:
                 Util::Log::log(result.message);
                 break;

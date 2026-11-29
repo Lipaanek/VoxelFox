@@ -53,6 +53,10 @@ function Node.set_position(position) end
 ---@return Vector2|Vector3
 function Node.get_position() end
 
+function Node.enter_tree() end
+
+function Node.exit_tree() end
+
 ---@class Event
 ---@field name string
 

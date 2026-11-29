@@ -44,6 +44,8 @@ std::unique_ptr<Scene> createDemoScene() {
     mesh->setName("studanka");
     mesh->setMesh(meshResource->getID());
 
+    attachDemoSceneScript(*mesh);
+
     auto voxelModel = std::make_unique<VoxelModel>("Model", 0.1f);
     voxelModel->voxelize(wellMeshData);
     voxelModel->setPosition({5.0f, 0.0f, 0.0f});
@@ -56,12 +58,8 @@ std::unique_ptr<Scene> createDemoScene() {
     return scene;
 }
 
-void attachDemoSceneScript(Scene& scene) {
-    Node* meshNode = scene.getRoot()->getChild("studanka");
-    if (!meshNode)
-        return;
-
-    const auto scriptResult = meshNode->setScript(
+void attachDemoSceneScript(MeshInstance3D& mesh) {
+    const auto scriptResult = mesh.setScript(
         "assets/scripts/test_node_script.lua",
         {}
     );
