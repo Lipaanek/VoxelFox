@@ -27,6 +27,7 @@ struct WindowSettings {
     const char* title;
     VSync vsync;
     DisplayType type;
+    int msaaSamples;
 };
 
 class Window {
@@ -34,9 +35,9 @@ class Window {
 
 private:
     GLFWwindow* m_handle = nullptr;
-    WindowCallbackContext m_callbackContext;
-    int m_width;
-    int m_height;
+    WindowCallbackContext m_callbackContext {};
+    int m_width {};
+    int m_height {};
     int m_framebufferWidth = 0;
     int m_framebufferHeight = 0;
 

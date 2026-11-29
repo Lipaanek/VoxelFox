@@ -25,6 +25,7 @@ int main(const int argc, char* argv[]) {
         .title = "VoxelFox",
         .vsync = VSync::VSyncEnabled,
         .type = DisplayType::WindowMaximized,
+        .msaaSamples = 2,
     };
 
     Window window(settings);

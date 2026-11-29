@@ -18,6 +18,8 @@ Window::Window(const WindowSettings &settings)
         fprintf(stderr, "GLFW error %d: %s\n", code, desc);
     });
 
+    glfwWindowHint(GLFW_SAMPLES, settings.msaaSamples);
+
     this->m_handle = glfwCreateWindow(m_width, m_height, settings.title, nullptr, nullptr);
 
     if (!this->m_handle) {
@@ -28,10 +30,15 @@ Window::Window(const WindowSettings &settings)
     glfwMakeContextCurrent(this->m_handle);
 
     glfwWindowHint(GLFW_MAXIMIZED, static_cast<int>(settings.type));
+
     glfwMaximizeWindow(this->m_handle);
 
     if (!gladLoadGL())
         throw std::runtime_error("Failed to init glad");
+
+    if (settings.msaaSamples > 0) {
+        glEnable(GL_MULTISAMPLE);
+    }
 
     glfwGetWindowSize(this->m_handle, &m_width, &m_height);
     updateFramebuffer();
