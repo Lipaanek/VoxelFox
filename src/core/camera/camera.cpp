@@ -4,9 +4,9 @@
 glm::vec3 Camera::getFront() const {
     glm::vec3 front;
 
-    front.x = cos(glm::radians(this->m_yaw)) * cos(glm::radians(this->m_pitch));
-    front.y = sin(glm::radians(this->m_pitch));
-    front.z = sin(glm::radians(this->m_yaw)) * cos(glm::radians(this->m_pitch));
+    front.x = static_cast<float>(cos(glm::radians(this->m_yaw)) * cos(glm::radians(this->m_pitch)));
+    front.y = static_cast<float>(sin(glm::radians(this->m_pitch)));
+    front.z = static_cast<float>(sin(glm::radians(this->m_yaw)) * cos(glm::radians(this->m_pitch)));
 
     return front;
 }

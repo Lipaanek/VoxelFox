@@ -46,7 +46,8 @@ public:
     }
 
     void ready() {
-        Util::Log::log("Ready scene");
+        Util::Log::log("Scene ready");
+
         onReady();
         m_lua_.runReady();
     }

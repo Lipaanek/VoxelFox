@@ -12,7 +12,7 @@ std::atomic<std::int64_t> nextNodeInstanceId { 1 };
 }
 
 Node::Node()
-    : instanceId(nextNodeInstanceId.fetch_add(1, std::memory_order_relaxed)) {
+    : m_instanceId(nextNodeInstanceId.fetch_add(1, std::memory_order_relaxed)) {
     this->setName("Node");
 }
 
@@ -20,51 +20,51 @@ Node::~Node() = default;
 
 void Node::removeChild(const Node *child) {
     const auto it = std::find_if(
-            children.begin(),
-            children.end(),
+            m_children.begin(),
+            m_children.end(),
             [child](const std::unique_ptr<Node>& node) {
                 return node.get() == child;
             }
         );
 
-    if (it != children.end()) {
-        children.erase(it);
+    if (it != m_children.end()) {
+        m_children.erase(it);
     }
 }
 
 LuaScript *Node::script() const {
-    return script_.get();
+    return m_script_.get();
 }
 
 Scene *Node::getScene() const {
-    return scene;
+    return m_scene;
 }
 
 Node *Node::getParent() const {
-    return this->parent;
+    return this->m_parent;
 }
 
 const std::vector<std::unique_ptr<Node> > &Node::getChildren() const {
-    return children;
+    return m_children;
 }
 
 const std::string &Node::getName() const {
-    return this->name;
+    return this->m_name;
 }
 
 std::int64_t Node::getInstanceId() const {
-    return this->instanceId;
+    return this->m_instanceId;
 }
 
 void Node::setName(const std::string &newName) {
-    this->name = newName;
+    this->m_name = newName;
 }
 
 void Node::setScene(Scene* newScene) {
-    this->scene = newScene;
+    this->m_scene = newScene;
     this->onTreeEnter(newScene);
 
-    for (const auto& child : this->children) {
+    for (const auto& child : this->m_children) {
         child->setScene(newScene);
     }
 }
@@ -74,38 +74,38 @@ void Node::addChild(std::unique_ptr<Node> child) {
         return;
     }
 
-    child->parent = this;
+    child->m_parent = this;
 
-    if (scene) {
-        child->setScene(scene);
+    if (m_scene) {
+        child->setScene(m_scene);
     }
 
-    children.push_back(std::move(child));
+    m_children.push_back(std::move(child));
 }
 
 LoadScriptResult Node::setScript(const char* path, const std::vector<std::string>& flags) {
-    if (!scene) {
-        constexpr const char* message = "Cannot set script: Node has no Scene";
+    if (!m_scene) {
+        constexpr auto message = "Cannot set script: Node has no Scene";
         Util::Log::error(message);
         return { .result = LoadResult::Failed, .message = message };
     }
 
-    script_ = std::make_unique<LuaScript>(scene->lua(), *this);
+    m_script_ = std::make_unique<LuaScript>(m_scene->lua(), *this);
 
-    auto result = script_->setScript(path, flags);
+    auto result = m_script_->setScript(path, flags);
 
     if (result.result == LoadResult::Success) {
-        scene->lua().addScript(script_.get());
+        m_scene->lua().addScript(m_script_.get());
     } else {
         Util::Log::error(result.message);
-        script_.reset();
+        m_script_.reset();
     }
 
     return result;
 }
 
 Node* Node::getChild(const std::string& childName) const {
-    for (const auto& child : children) {
+    for (const auto& child : m_children) {
         if (child->getName() == childName) {
             return child.get();
         }

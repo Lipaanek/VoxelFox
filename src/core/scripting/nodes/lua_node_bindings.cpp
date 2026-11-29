@@ -20,13 +20,14 @@ struct LuaNodeReference {
 };
 
 Node* resolveNode(lua_State* L) {
-    auto* reference = static_cast<LuaNodeReference*>(
+    const auto* reference = static_cast<LuaNodeReference*>(
         lua_touserdata(L, lua_upvalueindex(1))
     );
+
     if (!reference || !reference->scene)
         luaL_error(L, "Node reference is not attached to a scene");
 
-    Node* node = reference->scene->findNode(reference->instanceId);
+    auto* node = reference->scene->findNode(reference->instanceId);
     if (!node)
         luaL_error(L, "Node reference is no longer in the scene tree");
     return node;
@@ -46,12 +47,12 @@ void pushBoundFunction(
     lua_pushcclosure(L, function, 1);
 }
 
-void pushNodeObject(lua_State* L, Node& node);
+void pushNodeObject(lua_State* L, const Node& node);
 
 int nodeGetChild(lua_State* L) {
-    Node* node = resolveNode(L);
+    const auto* node = resolveNode(L);
     const char* name = luaL_checkstring(L, 1);
-    Node* child = node->getChild(name);
+    const auto* child = node->getChild(name);
     if (!child) {
         lua_pushnil(L);
         return 1;
@@ -61,8 +62,8 @@ int nodeGetChild(lua_State* L) {
 }
 
 int nodeGetRoot(lua_State* L) {
-    Node* node = resolveNode(L);
-    Node* root = node->getScene()->getRoot();
+    const auto* node = resolveNode(L);
+    const auto* root = node->getScene()->getRoot();
     if (!root) {
         lua_pushnil(L);
         return 1;
@@ -72,20 +73,21 @@ int nodeGetRoot(lua_State* L) {
 }
 
 int nodeGetName(lua_State* L) {
-    Node* node = resolveNode(L);
+    const auto* node = resolveNode(L);
     const std::string& name = node->getName();
     lua_pushlstring(L, name.data(), name.size());
     return 1;
 }
 
 int nodeGetNode(lua_State* L) {
-    Node* start = resolveNode(L);
+    const auto* start = resolveNode(L);
     const char* rawPath = luaL_checkstring(L, 1);
     const std::string_view path(rawPath);
+
     if (path.empty())
         return luaL_error(L, "Node path cannot be empty");
 
-    Node* current = path.front() == '/'
+    const auto* current = path.front() == '/'
         ? start->getScene()->getRoot()
         : start;
     std::size_t segmentStart = path.front() == '/' ? 1 : 0;
@@ -146,7 +148,8 @@ glm::vec2 readVector2(lua_State* L, const int index) {
 }
 
 int nodeSetPosition(lua_State* L) {
-    Node* node = resolveNode(L);
+    auto* node = resolveNode(L);
+
     if (dynamic_cast<Node3D*>(node)) {
         const glm::vec3 position = readVector3(L, 1);
         const NodeSetPositionEvent event(node->getInstanceId(), position);
@@ -157,7 +160,8 @@ int nodeSetPosition(lua_State* L) {
 }
 
 int nodeGetPosition(lua_State* L) {
-    Node* node = resolveNode(L);
+    auto* node = resolveNode(L);
+
     if (const auto* node3D = dynamic_cast<Node3D*>(node)) {
         const glm::vec3 position = node3D->getPosition();
         LuaVector3Bindings::pushVector3(L, position.x, position.y, position.z);
@@ -177,12 +181,13 @@ void setBoundFunction(
     lua_setfield(L, -2, name);
 }
 
-void pushNodePrototype(lua_State* L, Node& node) {
-    Scene* scene = node.getScene();
+void pushNodePrototype(lua_State* L, const Node& node) {
+    auto* scene = node.getScene();
     if (!scene)
         luaL_error(L, "Cannot create a Lua reference for a node outside a scene");
 
-    const std::int64_t instanceId = node.getInstanceId();
+    const auto instanceId = node.getInstanceId();
+
     lua_createtable(L, 0, 7);
     setBoundFunction(L, *scene, instanceId, "get_child", nodeGetChild);
     setBoundFunction(L, *scene, instanceId, "get_node", nodeGetNode);
@@ -194,7 +199,7 @@ void pushNodePrototype(lua_State* L, Node& node) {
     lua_setfield(L, -2, "__index");
 }
 
-void pushNodeObject(lua_State* L, Node& node) {
+void pushNodeObject(lua_State* L, const Node& node) {
     pushNodePrototype(L, node);
     lua_newtable(L);
     lua_pushvalue(L, -2);
@@ -204,6 +209,6 @@ void pushNodeObject(lua_State* L, Node& node) {
 
 } // namespace
 
-void LuaNodeBindings::pushNodePrototype(lua_State* L, Node& node) {
+void LuaNodeBindings::pushNodePrototype(lua_State* L, const Node& node) {
     ::pushNodePrototype(L, node);
 }

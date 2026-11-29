@@ -53,11 +53,11 @@ std::vector<GPUVoxel> Voxelizer::voxelize(const MeshData& mesh, float gridSize) 
         return {};
     }
 
-    glm::vec3 minCorner = mesh.vertices[0].position;
-    glm::vec3 maxCorner = mesh.vertices[0].position;
+    glm::vec3 minCorner = mesh.vertices[0].s_position;
+    glm::vec3 maxCorner = mesh.vertices[0].s_position;
     for (const auto& vertex : mesh.vertices) {
-        minCorner = glm::min(minCorner, vertex.position);
-        maxCorner = glm::max(maxCorner, vertex.position);
+        minCorner = glm::min(minCorner, vertex.s_position);
+        maxCorner = glm::max(maxCorner, vertex.s_position);
     }
 
     const glm::vec3 extent = maxCorner - minCorner;
@@ -80,10 +80,10 @@ std::vector<GPUVoxel> Voxelizer::voxelize(const MeshData& mesh, float gridSize) 
         const Vertex& a = mesh.vertices[mesh.indices[i]];
         const Vertex& b = mesh.vertices[mesh.indices[i + 1]];
         const Vertex& c = mesh.vertices[mesh.indices[i + 2]];
-        tris.push_back({glm::vec4(a.position, 1.0f),
-                        glm::vec4(b.position, 1.0f),
-                        glm::vec4(c.position, 1.0f),
-                        glm::vec4((a.color + b.color + c.color) / 3.0f, 1.0f)});
+        tris.push_back({glm::vec4(a.s_position, 1.0f),
+                        glm::vec4(b.s_position, 1.0f),
+                        glm::vec4(c.s_position, 1.0f),
+                        glm::vec4((a.s_color + b.s_color + c.s_color) / 3.0f, 1.0f)});
     }
 
     const unsigned int triCount = static_cast<unsigned int>(tris.size());

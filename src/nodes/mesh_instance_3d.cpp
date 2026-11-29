@@ -4,20 +4,20 @@ MeshInstance3D::MeshInstance3D() {
     this->setName("MeshInstance3D");
 }
 
-void MeshInstance3D::setMesh(ResourceID meshID) {
-    this->meshID = meshID;
+void MeshInstance3D::setMesh(const ResourceID meshID) {
+    this->m_meshID = meshID;
 }
 
 ResourceID MeshInstance3D::getMesh() const {
-    return this->meshID;
+    return this->m_meshID;
 }
 
-void MeshInstance3D::setColor(glm::vec3 color) {
-    this->color = color;
+void MeshInstance3D::setColor(const glm::vec3 color) {
+    this->m_color = color;
 }
 
 glm::vec3 MeshInstance3D::getColor() const {
-    return this->color;
+    return this->m_color;
 }
 
 MeshInstance3D::MeshInstance3D(const std::string &name) {

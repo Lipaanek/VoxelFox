@@ -7,8 +7,8 @@
 
 class MeshInstance3D : public Node3D {
 private:
-    ResourceID meshID = 0;
-    glm::vec3 color { 1.0f };
+    ResourceID m_meshID = 0;
+    glm::vec3 m_color { 1.0f };
 
 public:
     MeshInstance3D();

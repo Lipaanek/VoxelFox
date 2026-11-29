@@ -45,7 +45,7 @@ constexpr glm::vec2 kUvData[kVerticesPerFace] = {
 }
 
 Voxel::Voxel() {
-    this->name = "Voxel";
+    this->m_name = "Voxel";
 }
 
 Voxel::Voxel(const std::string &name) : MeshInstance3D(name) {
@@ -73,7 +73,7 @@ MeshData Voxel::buildMeshData() const {
     for (int face = 0; face < kFaces; ++face) {
         for (int i = 0; i < kVerticesPerFace; ++i) {
             data.vertices.emplace_back(
-                size * kCubeCorners[face][i],
+                m_size * kCubeCorners[face][i],
                 kCubeNormals[face],
                 kUvData[i],
                 glm::vec3(1.0f)
@@ -84,13 +84,14 @@ MeshData Voxel::buildMeshData() const {
     return data;
 }
 
-void Voxel::setSize(float size) {
-    this->size = size;
+void Voxel::setSize(const float size) {
+    this->m_size = size;
     if (auto* scene = this->getScene()) {
         const MeshData data = buildMeshData();
         const ResourceID id = getMesh();
+
         if (id != 0) {
-            if (auto resource = scene->getResourceManager().getResource<MeshResource>(id)) {
+            if (const auto resource = scene->getResourceManager().getResource<MeshResource>(id)) {
                 resource->setup(data);
                 return;
             }

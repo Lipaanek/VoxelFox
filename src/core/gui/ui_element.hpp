@@ -30,16 +30,16 @@ enum class UIType {
 
 struct UIElement {
     UIType type = UIType::Text;
-    std::string text;
-    std::string id;
-    UIVector2 position;
-    UIVector2 size;
+    std::string text {};
+    std::string id {};
+    UIVector2 position {};
+    UIVector2 size {};
     UIAnchor anchor = UIAnchor::TopLeft;
 
     bool visible = true;
     bool enabled = true;
     bool checked = false;
 
-    std::vector<UIElement> children;
-    std::function<void()> onClick;
+    std::vector<UIElement> children {};
+    std::function<void()> onClick {};
 };

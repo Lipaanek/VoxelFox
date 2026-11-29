@@ -34,12 +34,12 @@ public:
     void setScene(Scene* newScene);
 
 protected:
-    Scene* scene = nullptr;
-    Node* parent = nullptr;
+    Scene* m_scene = nullptr;
+    Node* m_parent = nullptr;
 
-    std::vector<std::unique_ptr<Node>> children;
-    std::string name;
-    std::int64_t instanceId;
+    std::vector<std::unique_ptr<Node>> m_children;
+    std::string m_name;
+    std::int64_t m_instanceId;
 
-    std::unique_ptr<LuaScript> script_;
+    std::unique_ptr<LuaScript> m_script_;
 };

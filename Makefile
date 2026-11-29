@@ -1,9 +1,10 @@
 CXX        = x86_64-w64-mingw32-g++
 CC         = x86_64-w64-mingw32-gcc
-CXXFLAGS   = -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP
-CFLAGS     = -std=c11 -Wall -Wextra -Wpedantic -MMD -MP
+CXXFLAGS   = -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -MMD -MP
+CFLAGS     = -std=c11 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -MMD -MP
 THIRDPARTY_CFLAGS = -std=c11 -MMD -MP
-INCLUDES   = -Isrc -Ithirdparty -Ithirdparty/glad -Ithirdparty/GLFW -Ithirdparty/glm -Ithirdparty/tinyfiledialogs -Ithirdparty/lua -Ithirdparty/imgui
+THIRDPARTY_CXXFLAGS = -std=c++20 -MMD -MP
+INCLUDES   = -Isrc -isystem thirdparty -isystem thirdparty/glad -isystem thirdparty/GLFW -isystem thirdparty/glm -isystem thirdparty/tinyfiledialogs -isystem thirdparty/lua -isystem thirdparty/imgui
 LDFLAGS    = -Lthirdparty
 LDLIBS     = -lglfw3dll -lopengl32 -lgdi32 -lole32 -lcomdlg32
 STATIC_RUNTIME_FLAGS = -static -static-libgcc -static-libstdc++
@@ -26,7 +27,7 @@ IMGUI_SRCS = \
 	thirdparty/imgui/imgui_impl_glfw.cpp \
 	thirdparty/imgui/imgui_impl_opengl3.cpp
 IMGUI_OBJS = $(IMGUI_SRCS:thirdparty/imgui/%.cpp=$(OBJDIR)/imgui/%.o)
-CATCH2_INCLUDES = -Ithirdparty/catch2
+CATCH2_INCLUDES = -isystem thirdparty/catch2
 CATCH2_OBJ = $(OBJDIR)/catch_amalgamated.o
 
 RUNNER     ?=
@@ -156,10 +157,10 @@ $(OBJDIR)/lua/%.o: thirdparty/lua/%.c
 	$(CC) $(THIRDPARTY_CFLAGS) $(INCLUDES) -c $< -o $@
 
 $(OBJDIR)/imgui/%.o: thirdparty/imgui/%.cpp
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
+	$(CXX) $(THIRDPARTY_CXXFLAGS) $(INCLUDES) -c $< -o $@
 
 $(OBJDIR)/imgui/imgui_impl_opengl3.o: thirdparty/imgui/imgui_impl_opengl3.cpp
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -DIMGUI_IMPL_OPENGL_LOADER_CUSTOM -include glad/glad.h -c $< -o $@
+	$(CXX) $(THIRDPARTY_CXXFLAGS) $(INCLUDES) -DIMGUI_IMPL_OPENGL_LOADER_CUSTOM -include glad/glad.h -c $< -o $@
 
 $(CATCH2_OBJ): thirdparty/catch2/catch_amalgamated.cpp
 	$(CXX) -std=c++20 $(CATCH2_INCLUDES) -c $< -o $@

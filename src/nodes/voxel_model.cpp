@@ -43,18 +43,18 @@ VoxelModel::VoxelModel() {
     this->setName("VoxelModel");
 }
 
-VoxelModel::VoxelModel(const std::string& name, float gridSize)
-    : MeshInstance3D(name), gridSize(gridSize) {
+VoxelModel::VoxelModel(const std::string& name, const float gridSize)
+    : MeshInstance3D(name), m_gridSize(gridSize) {
 }
 
 VoxelModel::~VoxelModel() = default;
 
 glm::ivec3 VoxelModel::worldToGrid(const glm::vec3 position) const {
-    return glm::ivec3(glm::floor(position / gridSize));
+    return { glm::floor(position / m_gridSize) };
 }
 
 glm::vec3 VoxelModel::gridToWorld(const glm::ivec3 position) const {
-    return glm::vec3(position) * gridSize;
+    return glm::vec3(position) * m_gridSize;
 }
 
 glm::ivec3 VoxelModel::snapToGrid(const glm::vec3 worldPos) const {
@@ -75,11 +75,11 @@ VoxelHash VoxelModel::computeHash(const glm::ivec3 pos) const {
 
 void VoxelModel::voxelize(const MeshData &mesh) {
     Voxelizer voxelizer;
-    const std::vector<GPUVoxel> gpuVoxels = voxelizer.voxelize(mesh, this->gridSize);
+    const std::vector<GPUVoxel> gpuVoxels = voxelizer.voxelize(mesh, this->m_gridSize);
 
-    glm::vec3 minCorner = mesh.vertices[0].position;
+    glm::vec3 minCorner = mesh.vertices[0].s_position;
     for (const auto& vertex : mesh.vertices) {
-        minCorner = glm::min(minCorner, vertex.position);
+        minCorner = glm::min(minCorner, vertex.s_position);
     }
 
     for (const auto& voxel : gpuVoxels) {
@@ -87,51 +87,51 @@ void VoxelModel::voxelize(const MeshData &mesh) {
 
         const VoxelHash hash = computeHash(gridPos);
 
-        if (voxelSet.contains(hash))
+        if (m_voxelSet.contains(hash))
             continue;
 
-        voxelSet.insert(hash);
-        voxelPositions.push_back(gridPos);
-        voxelColors.push_back(voxel.color);
+        m_voxelSet.insert(hash);
+        m_voxelPositions.push_back(gridPos);
+        m_voxelColors.push_back(voxel.color);
     }
 
-    this->status = ModelStatus::Unbaked;
+    this->m_status = ModelStatus::Unbaked;
 
     if (this->getScene() == nullptr) return;
 
     this->bake();
 }
 
-void VoxelModel::addVoxel(glm::vec3 worldPos, glm::vec3 color) {
+void VoxelModel::addVoxel(const glm::vec3 worldPos, const glm::vec3 color) {
     const glm::ivec3 gridPos = snapToGrid(worldPos);
     const VoxelHash hash = computeHash(gridPos);
 
-    if (voxelSet.contains(hash)) return;
+    if (m_voxelSet.contains(hash)) return;
 
-    voxelSet.insert(hash);
-    voxelPositions.emplace_back(gridPos);
-    voxelColors.emplace_back(color);
+    m_voxelSet.insert(hash);
+    m_voxelPositions.emplace_back(gridPos);
+    m_voxelColors.emplace_back(color);
 
-    this->status = ModelStatus::Unbaked;
+    this->m_status = ModelStatus::Unbaked;
 }
 
 MeshData VoxelModel::buildMeshData() const {
     MeshData data;
 
-    data.vertices.reserve(kVertexCount * static_cast<size_t>(voxelPositions.size()));
-    data.indices.reserve(6 * static_cast<size_t>(voxelPositions.size()));
+    data.vertices.reserve(kVertexCount * static_cast<size_t>(m_voxelPositions.size()));
+    data.indices.reserve(6 * static_cast<size_t>(m_voxelPositions.size()));
 
     std::array<bool, kFaces> visibleFaces{};
 
     size_t vertexOffset = 0;
 
-    for (size_t i = 0; i < voxelPositions.size(); ++i) {
-        glm::ivec3 pos = voxelPositions[i];
-        glm::vec3 worldCenter = glm::vec3(pos) * gridSize;
-        glm::vec3 color = voxelColors[i];
+    for (size_t i = 0; i < m_voxelPositions.size(); ++i) {
+        glm::ivec3 pos = m_voxelPositions[i];
+        glm::vec3 worldCenter = glm::vec3(pos) * m_gridSize;
+        glm::vec3 color = m_voxelColors[i];
 
         const auto checkNeighbor = [&](const int dx, const int dy, const int dz) -> bool {
-            return voxelSet.contains(computeHash(glm::ivec3(pos.x + dx, pos.y + dy, pos.z + dz)));
+            return m_voxelSet.contains(computeHash(glm::ivec3(pos.x + dx, pos.y + dy, pos.z + dz)));
         };
 
         visibleFaces[0] = !checkNeighbor( 0,  0, -1);
@@ -145,7 +145,7 @@ MeshData VoxelModel::buildMeshData() const {
             if (!visibleFaces[face]) continue;
 
             for (int v = 0; v < kVerticesPerFace; ++v) {
-                glm::vec3 worldPos = worldCenter + kCubeCorners[face][v] * gridSize;
+                glm::vec3 worldPos = worldCenter + kCubeCorners[face][v] * m_gridSize;
                 data.vertices.emplace_back(
                     worldPos,
                     kCubeNormals[face],
@@ -191,7 +191,7 @@ void VoxelModel::bake() {
         }
     }
 
-    this->status = ModelStatus::Baked;
+    this->m_status = ModelStatus::Baked;
 }
 
 void VoxelModel::onTreeEnter(Scene* newScene) {

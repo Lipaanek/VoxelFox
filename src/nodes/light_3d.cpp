@@ -7,73 +7,74 @@ Light3D::Light3D() {
 }
 
 void Light3D::onTreeEnter(Scene *newScene) {
-    newScene->getLighting().lights.addLight(this->light);
+    newScene->getLighting().lights.addLight(this->m_light);
 }
 
 void Light3D::onTreeExit(Scene *currentScene) {
-    currentScene->getLighting().lights.removeLight(this->light);
+    currentScene->getLighting().lights.removeLight(this->m_light);
 }
 
 void Light3D::updateLight() {
-    if (Scene* scene = this->getScene()) {
-        scene->getLighting().lights.updateLight(this->light);
+    if (auto* scene = this->getScene()) {
+        scene->getLighting().lights.updateLight(this->m_light);
     }
 }
 
 glm::vec3 Light3D::getColor() const {
-    return this->light.color;
+    return this->m_light.color;
 }
 
 float Light3D::getEnergy() const {
-    return this->light.energy;
+    return this->m_light.energy;
 }
 
 glm::vec3 Light3D::getLightPosition() const {
-    return this->transform.position;
+    return this->m_transform.s_position;
 }
 
 float Light3D::getRange() const {
-    return this->light.range;
+    return this->m_light.range;
 }
 
 void Light3D::setColor(const glm::vec3 color) {
-    this->light.color = color;
+    this->m_light.color = color;
 
     updateLight();
 }
 
 void Light3D::setEnergy(const float energy) {
-    this->light.energy = energy;
+    this->m_light.energy = energy;
 
     updateLight();
 }
 
 void Light3D::setLightDirection(const glm::vec3 direction) {
-    if (this->light.type == LightType::Point) return;
-    this->light.direction = direction;
+    if (this->m_light.type == LightType::Point) return;
+
+    this->m_light.direction = direction;
 
     updateLight();
 }
 
 void Light3D::setLightType(const LightType type) {
-    this->light.type = type;
+    this->m_light.type = type;
 
     updateLight();
 }
 
 void Light3D::setLightPosition(const glm::vec3 position) {
-    this->transform.position = position;
+    this->m_transform.s_position = position;
     this->setPosition(position);
 
     updateLight();
 }
 
 void Light3D::setRange(const float range) {
-    this->light.range = range;
+    this->m_light.range = range;
 
     updateLight();
 }
 
 Light Light3D::getLightObject() const {
-    return this->light;
+    return this->m_light;
 }

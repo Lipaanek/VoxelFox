@@ -6,7 +6,7 @@
 
 class Light3D : public Node3D {
 private:
-    Light light;
+    Light m_light;
 
 public:
     Light3D();

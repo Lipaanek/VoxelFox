@@ -16,10 +16,11 @@ enum class ModelStatus {
 
 class VoxelModel : public MeshInstance3D {
 private:
-    float gridSize = 1.0f;
-    std::vector<glm::ivec3> voxelPositions;
-    std::vector<glm::vec3> voxelColors;
-    std::unordered_set<VoxelHash> voxelSet;
+    float m_gridSize = 1.0f;
+
+    std::vector<glm::ivec3> m_voxelPositions;
+    std::vector<glm::vec3> m_voxelColors;
+    std::unordered_set<VoxelHash> m_voxelSet;
 
     glm::ivec3 snapToGrid(glm::vec3 worldPos) const;
     VoxelHash computeHash(glm::ivec3 pos) const;
@@ -27,7 +28,7 @@ private:
     glm::ivec3 worldToGrid(glm::vec3 position) const;
     glm::vec3 gridToWorld(glm::ivec3 position) const;
 
-    ModelStatus status = ModelStatus::Unbaked;
+    ModelStatus m_status = ModelStatus::Unbaked;
 
 public:
     VoxelModel();

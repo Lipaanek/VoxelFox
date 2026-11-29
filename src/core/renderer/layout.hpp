@@ -11,7 +11,7 @@ struct VertexAttribute {
 
     void upload(const size_t stride) const {
         glEnableVertexAttribArray(this->location);
-        glVertexAttribPointer(this->location, this->size, this->type, GL_FALSE, stride, reinterpret_cast<void *>(this->offset));
+        glVertexAttribPointer(this->location, this->size, this->type, GL_FALSE, static_cast<GLsizei>(stride), reinterpret_cast<void *>(this->offset));
     }
 };
 

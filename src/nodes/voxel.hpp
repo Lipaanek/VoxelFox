@@ -6,8 +6,8 @@
 
 class Voxel : public MeshInstance3D {
 private:
-    float size = 1.0f;
-    glm::vec3 color { 1.0f };
+    float m_size = 1.0f;
+    glm::vec3 m_color { 1.0f };
     using MeshInstance3D::setMesh;
 
 public:
