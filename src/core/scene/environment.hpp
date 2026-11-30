@@ -40,6 +40,9 @@ public:
     explicit Environment(EnvironmentObjects objects);
 
     virtual ~Environment() = default;
+    
+    Environment(const Environment&) = delete;
+    Environment& operator=(const Environment&) = delete;
 
     Camera& getCamera();
     [[nodiscard]] const Camera& getCamera() const;

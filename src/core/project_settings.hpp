@@ -1,137 +1,74 @@
 #pragma once
 
-#include "core/readable_files/project_file_handler.hpp"
-
-#include <filesystem>
-#include <format>
+#include <any>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
-#include "core/engine_config.hpp"
+#include "util/event_bus.hpp"
 
-struct SettingsField {
-    Field field;
-    bool multilineText = false;
-    struct DropdownOption {
-        std::string label;
-        int value;
-    };
-    std::vector<DropdownOption> dropdownOptions = {};
+//
+// // Read
+// int msaa = ProjectSettings::get<int>(
+//     "rendering/anti_aliasing/msaa"
+// );
+//
+// // Modify
+// ProjectSettings::set(
+//     "rendering/anti_aliasing/msaa",
+//     8
+// );
+//
+
+struct SettingsDescriptor {
+    std::string s_registryName {};
+    std::string s_sectionName {};
+    std::string s_displayName {};
+
+    std::any s_value {};
 };
 
-struct SettingsGroup {
-    std::string name;
-    std::vector<SettingsField> fields;
+struct SettingsChangedEvent : Util::Event {
+    std::any s_value;
+
+    explicit SettingsChangedEvent(std::any value) : s_value(std::move(value)) {}
 };
 
-enum class ProjectDisplayMode : int {
-    Maximized = 0,
-    Windowed = 1,
-    Fullscreen = 2
+inline Util::EventBus engineBus {};
+
+inline std::vector<SettingsDescriptor> runtimeRegistry {};
+
+namespace ProjectSettings {
+    template<typename T>
+    std::optional<T> get(const std::string& registryName);
+
+    void set(const std::string& registryName, const SettingsDescriptor& _descriptor);
+}
+
+struct SettingsRegistrar {
+    SettingsRegistrar(
+        const std::string& registry,
+        const std::string& section,
+        const std::string& display,
+        std::any value
+    ) {
+        ProjectSettings::set(registry, SettingsDescriptor{
+            registry, section, display, std::move(value)
+        });
+    }
 };
 
-struct ProjectSettings {
-    std::vector<SettingsGroup> groups = {
-        {
-            .name = "Application",
-            .fields = {
-                {
-                    .field = {
-                        .name = "Project Name",
-                        .fieldValue = {.value = "New Game Project"}
-                    }
-                },
-                {
-                    .field = {
-                        .name = "Description",
-                        .fieldValue = {
-                            .value = std::format(
-                                "New project made in VoxelFox {}.",
-                                EngineConfig::ENGINE_VERSION
-                            )
-                        }
-                    },
-                    .multilineText = true
-                },
-                {
-                    .field = {
-                        .name = "Project Version",
-                        .fieldValue = {.value = "1.0"}
-                    }
-                }
-            }
-        },
-        {
-            .name = "Graphics",
-            .fields = {
-                {
-                    .field = {
-                        .name = "Display Mode",
-                        .fieldValue = {
-                            .value = static_cast<int>(ProjectDisplayMode::Maximized)
-                        }
-                    },
-                    .dropdownOptions = {
-                        { .label = "Maximized", .value = static_cast<int>(ProjectDisplayMode::Maximized) },
-                        { .label = "Windowed", .value = static_cast<int>(ProjectDisplayMode::Windowed) },
-                        { .label = "Fullscreen", .value = static_cast<int>(ProjectDisplayMode::Fullscreen) }
-                    }
-                },
-                {
-                    .field = {
-                        .name = "Resolution Width",
-                        .fieldValue = {.value = 1920}
-                    }
-                },
-                {
-                    .field = {
-                        .name = "Resolution Height",
-                        .fieldValue = {.value = 1080}
-                    }
-                },
-                {
-                    .field = {
-                        .name = "V-Sync Enabled",
-                        .fieldValue = {.value = true}
-                    }
-                },
-                {
-                    .field = {
-                        .name = "MSAA Samples",
-                        .fieldValue = {.value = 2}
-                    },
-                    .dropdownOptions = {
-                        { .label = "0x", .value = 0 },
-                        { .label = "2x", .value = 2 },
-                        { .label = "4x", .value = 4 },
-                        { .label = "8x", .value = 8 },
-                        { .label = "16x", .value = 16 }
-                    }
-                },
-                {
-                    .field = {
-                        .name = "Screen Clear Color",
-                        .fieldValue = {
-                            .value = Vec3 { .x = 0.0, .y = 0.0, .z = 0.0 }
-                        }
-                    }
-                }
-            }
-        }
-    };
-};
+#define CONCAT_IMPL(a, b) a##b
+#define CONCAT(a, b) CONCAT_IMPL(a, b)
 
-struct RuntimeProjectSettings {
-    std::string applicationName;
-    int resolutionWidth;
-    int resolutionHeight;
-    ProjectDisplayMode displayMode;
-    bool vsyncEnabled;
-    int msaaSamples;
-    Vec3 screenClearColor;
-};
+#define SETTINGS(registry, section, display, value) \
+    static SettingsRegistrar CONCAT(settings_, __LINE__)( \
+        registry, section, display, value \
+    )
 
-void readProjectSettings(const ProjectFile& projectFile, ProjectSettings& settings);
-void writeProjectSettings(const ProjectFileHandler& projectFileHandler, const ProjectSettings& settings);
-RuntimeProjectSettings toRuntimeProjectSettings(const ProjectSettings& settings);
-RuntimeProjectSettings loadRuntimeProjectSettings(const std::filesystem::path& projectPath);
+// Registering default settings
+//
+// prs = project settings
+SETTINGS("prs/window.width", "Graphics", "Window Width", 1920);
+SETTINGS("prs/window.height", "Graphics", "Window Height", 1080);
