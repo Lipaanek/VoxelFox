@@ -8,22 +8,22 @@ private:
     // Retrieving value from env is easy:
     //
     // auto& value = environment["application"]["project_name"];
-    ProjectFile& m_projectFile;
+    ProjectFile m_projectFile;
 
     void buildProjectFile() const;
 
 public:
-    [[nodiscard]] ProjectFile& getEnv() const;
+    [[nodiscard]] ProjectFileEnvironment getEnv() const;
 
-    explicit ProjectFileHandler(ProjectFile& projectFile);
+    explicit ProjectFileHandler(ProjectFile projectFile);
 
-    void load() const;
-    void load(const std::filesystem::path& filePath) const;
+    void load();
+    void load(const std::filesystem::path& filePath);
     void save() const;
 
-    void addVariable(const std::string& sectionName, const std::string& variableName, const VariableValue &value) const;
-    void removeVariable(const std::string& sectionName, const std::string& variableName) const;
+    void addVariable(const std::string& sectionName, const std::string& variableName, const VariableValue &value);
+    void removeVariable(const std::string& sectionName, const std::string& variableName);
 
-    void addSection(const std::string& sectionName) const;
-    void removeSection(const std::string& sectionName) const;
+    void addSection(const std::string& sectionName);
+    void removeSection(const std::string& sectionName);
 };

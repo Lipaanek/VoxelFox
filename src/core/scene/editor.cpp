@@ -1,8 +1,7 @@
 #include "editor.hpp"
 
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
+#include "core/readable_files/project_file_handler.hpp"
+
 #include <windows.h>
 
 #include <format>
@@ -19,7 +18,6 @@
 #include "imgui_internal.h"
 #include "scene_manager.hpp"
 #include "tinyfiledialogs.h"
-#include "core/engine_config.hpp"
 #include "core/input/input_system.hpp"
 #include "core/readable_files/voxelfox_file_handler.hpp"
 #include "core/scripting/lua_script.hpp"
@@ -127,121 +125,162 @@ namespace {
         return true;
     }
 
-    void setProjectName(ProjectSettings& settings, const std::string& projectName) {
-        for (auto& group : settings.groups) {
-            if (group.name != "Application") {
-                continue;
-            }
-
-            for (auto& settingsField : group.fields) {
-                if (settingsField.field.name == "Project Name") {
-                    settingsField.field.fieldValue = FieldValue { .value = projectName };
-                    return;
-                }
-            }
-        }
-    }
-
+    template<typename T>
     void renderDropdown(
         const char* label,
-        int& value,
-        const std::vector<SettingsField::DropdownOption>& options
+        T& value,
+        const std::vector<FieldValue>& options
     ) {
-        std::string preview = std::format("Unsupported ({})", value);
-        for (const auto& option : options) {
-            if (option.value == value) {
-                preview = option.label;
-                break;
-            }
-        }
+        auto getLabel = [](const T& v) -> std::string {
+            if constexpr (std::is_same_v<T, std::string>)
+                return v;
+            else if constexpr (std::is_same_v<T, bool>)
+                return v ? "True" : "False";
+            else
+                return std::format("{}", v);
+        };
 
-        if (!ImGui::BeginCombo(label, preview.c_str())) {
+        const std::string preview = getLabel(value);
+
+        if (!ImGui::BeginCombo(label, preview.c_str()))
             return;
-        }
 
         for (std::size_t i = 0; i < options.size(); ++i) {
-            const auto& option = options[i];
+            const T* option = std::get_if<T>(&options[i].value);
+
+            if (!option)
+                continue;
+
             ImGui::PushID(static_cast<int>(i));
-            const bool selected = option.value == value;
-            if (ImGui::Selectable(option.label.c_str(), selected)) {
-                value = option.value;
-            }
-            if (selected) {
+
+            const bool selected = value == *option;
+            const std::string optionLabel = getLabel(*option);
+
+            if (ImGui::Selectable(optionLabel.c_str(), selected))
+                value = *option;
+
+            if (selected)
                 ImGui::SetItemDefaultFocus();
-            }
+
             ImGui::PopID();
         }
 
         ImGui::EndCombo();
     }
 
-    void renderField(
-        const std::string& name,
-        FieldValue& field,
-        const bool multilineText = false,
-        const std::vector<SettingsField::DropdownOption>* dropdownOptions = nullptr
-    ) {
-        ImGui::PushID(name.c_str());
-        std::visit([&](auto& value) {
+    void renderField(SettingsDescriptor& descriptor) {
+        ImGui::PushID(descriptor.s_displayName.c_str());
+        std::visit([&](auto& value) -> void {
             using T = std::decay_t<decltype(value)>;
 
-            if constexpr (std::is_same_v<T, int>) {
-                if (dropdownOptions != nullptr && !dropdownOptions->empty()) {
-                    renderDropdown("##value", value, *dropdownOptions);
+            const bool disabled = HasFlag(
+                descriptor.s_flags, SettingsFlags::Disabled
+            );
+
+            const bool readOnly = HasFlag(
+                descriptor.s_flags, SettingsFlags::ReadOnly
+            );
+
+            if (disabled)
+                ImGui::PushItemFlag(ImGuiItemFlags_Disabled, true);
+
+            if (readOnly)
+                ImGui::PushItemFlag(ImGuiItemFlags_ReadOnly, true);
+
+            if constexpr (
+                std::is_same_v<T, int> ||
+                std::is_same_v<T, double> ||
+                std::is_same_v<T, bool>
+            ) {
+                if (!descriptor.s_options.empty()) {
+                    renderDropdown("##value", value, descriptor.s_options);
                 }
                 else {
-                    ImGui::InputInt("##value", &value);
+                    if constexpr (std::is_same_v<T, int>)
+                        ImGui::InputInt("##value", &value);
+                    else if constexpr (std::is_same_v<T, bool>)
+                        ImGui::Checkbox("##value", &value);
+                    else if constexpr (std::is_same_v<T, double>)
+                        ImGui::InputDouble("##value", &value);
                 }
-            }
-            else if constexpr (std::is_same_v<T, bool>) {
-                ImGui::Checkbox("##value", &value);
-            }
-            else if constexpr (std::is_same_v<T, double>) {
-                ImGui::InputDouble("##value", &value);
-            }
-            else if constexpr (std::is_same_v<T, Vec3>) {
+            } else if constexpr (std::is_same_v<T, Vec3>) {
                 double components[] = { value.x, value.y, value.z };
                 if (ImGui::InputScalarN("##value", ImGuiDataType_Double, components, 3)) {
                     value.x = components[0];
                     value.y = components[1];
                     value.z = components[2];
                 }
-            }
-            else if constexpr (std::is_same_v<T, std::string>) {
-                const std::size_t extraCapacity = multilineText ? 4096 : 256;
-                std::vector<char> buffer(value.size() + extraCapacity, '\0');
+            } else if constexpr (std::is_same_v<T, std::string>) {
+                const bool multiline = HasFlag(
+                    descriptor.s_flags, SettingsFlags::Multiline
+                );
+
+                const std::size_t extraCapacity = multiline ? 4096 : 256;
+
+                std::vector<char> buffer(
+                    value.size() + extraCapacity, '\0'
+                );
+
                 value.copy(buffer.data(), value.size());
 
                 bool changed = false;
-                if (multilineText) {
+
+                if (multiline) {
                     const ImVec2 available = ImGui::GetContentRegionAvail();
+
                     changed = ImGui::InputTextMultiline(
                         "##value",
                         buffer.data(),
                         buffer.size(),
-                        ImVec2(available.x, ImGui::GetTextLineHeight() * 8)
+                        ImVec2(
+                            available.x,
+                            ImGui::GetTextLineHeight() * 8
+                        )
                     );
                 }
                 else {
-                    changed = ImGui::InputText("##value", buffer.data(), buffer.size());
+                    changed = ImGui::InputText(
+                        "##value",
+                        buffer.data(),
+                        buffer.size()
+                    );
                 }
 
-                if (changed) {
+                if (changed)
                     value = buffer.data();
-                }
             }
-            else if constexpr (std::is_same_v<T, FieldValue::Array>) {
-                if (ImGui::TreeNode("##array")) {
-                    for (std::size_t i = 0; i < value.size(); ++i) {
-                        renderField("[" + std::to_string(i) + "]", value[i]);
-                    }
 
-                    ImGui::TreePop();
-                }
-            }
-        }, field.value);
+            if (disabled || readOnly)
+                ImGui::PopItemFlag();
+
+        }, descriptor.s_value.value);
+
 
         ImGui::PopID();
+    }
+
+    void loadProjectFile(const std::string& filePath) {
+        const Util::File rawFile { filePath };
+
+        ProjectFileHandler projectHandle { ProjectFile { .file = rawFile } };
+
+        projectHandle.load();
+
+        const auto& env = projectHandle.getEnv();
+
+        for (auto& descriptor : runtimeRegistry) {
+            const auto sectionIt = env.find(descriptor.s_sectionName);
+
+            if (sectionIt == env.end())
+                continue;
+
+            const auto valueIt = sectionIt->second.find(descriptor.s_displayName);
+
+            if (valueIt == sectionIt->second.end())
+                continue;
+
+            descriptor.s_value = valueIt->second;
+        }
     }
 }
 
@@ -256,9 +295,7 @@ Editor::Editor(
         .inputSystem = inputSystem,
         .camera = camera,
         .uiRenderMode = UIRenderMode::Editor
-    }),
-    m_projectFile { .file = Util::File("project.vfp"), .environment = {}},
-    m_projectFileHandler { m_projectFile }
+    })
 {
     inputSystem.setEditorDefaultBindings();
 
@@ -276,6 +313,12 @@ Editor::Editor(
     Util::Log::scriptLoadLog(success);
 
     m_luaEngine.addScript(&script);
+
+    engineBus.subscribe<PrefixGroupSettingsChangedEvent>("prefix.settings.changed.prs/", [this](const PrefixGroupSettingsChangedEvent& e) {
+        initializeProjectSettings();
+    });
+
+    initializeProjectSettings();
 }
 
 void Editor::update(const float dt) {
@@ -289,20 +332,24 @@ void Editor::update(const float dt) {
     // Environment::update(dt);
 }
 
-ProjectFileHandler& Editor::getProjectFileHandler() noexcept {
-    return m_projectFileHandler;
+void Editor::initializeProjectSettings() {
+    m_settingsGroups.clear();
+
+    for (auto* setting : ProjectSettings::getByPrefix("prs/")) {
+        m_settingsGroups[setting->s_sectionName].push_back(setting);
+    }
 }
 
 void Editor::renderProjectSettingsWindow() {
     ImGui::SetNextWindowSize(ImVec2(600, 500));
     if (ImGui::Begin("Project Settings", &this->m_showProjectSettings,
         ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize)) {
-        for (auto&[name, fields] : m_projectSettings.groups) {
-            if (!ImGui::CollapsingHeader(name.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+        for (auto& [sectionName, settings] : m_settingsGroups) {
+            if (!ImGui::CollapsingHeader(sectionName.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
                 continue;
             }
 
-            const std::string tableId = name + "Properties";
+            const std::string tableId = sectionName + "Properties";
             if (ImGui::BeginTable(tableId.c_str(), 2,
                 ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg
                 | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_HighlightHoveredColumn)) {
@@ -311,18 +358,15 @@ void Editor::renderProjectSettingsWindow() {
                 ImGui::TableSetupColumn("Value");
                 ImGui::TableHeadersRow();
 
-                for (auto& settingsField : fields) {
+                for (auto& settingsField : settings) {
                     ImGui::TableNextRow();
 
                     ImGui::TableNextColumn();
-                    ImGui::Text("%s", settingsField.field.name.c_str());
+                    ImGui::Text("%s", settingsField->s_displayName.c_str());
 
                     ImGui::TableNextColumn();
                     renderField(
-                        settingsField.field.name,
-                        settingsField.field.fieldValue,
-                        settingsField.multilineText,
-                        &settingsField.dropdownOptions
+                        *settingsField
                     );
                 }
 
@@ -459,8 +503,8 @@ void Editor::renderProjectHub() {
 }
 
 void Editor::loadProject(const std::string& filePath) {
-    m_projectFileHandler.load(filePath);
-    readProjectSettings(m_projectFile, m_projectSettings);
+    loadProjectFile(filePath);
+
     m_activeProjectPath = filePath;
 
     Util::Log::log(std::format("Loaded project: {}", m_activeProjectPath.string()));
@@ -535,64 +579,22 @@ void Editor::saveProject() const {
         throw std::logic_error("Cannot save a project before choosing a project path");
     }
 
-    writeProjectSettings(m_projectFileHandler, m_projectSettings);
     m_projectFileHandler.save();
 }
 
 void Editor::createProject(const std::filesystem::path& parentFolder, const std::string& projectName) {
     const std::filesystem::path projectFolder = parentFolder / projectName;
     const Util::Directory directory { projectFolder };
-    ProjectSettings pendingSettings = m_projectSettings;
-    setProjectName(pendingSettings, projectName);
 
-    ProjectFile pendingProject {
+    const ProjectFile pendingProject {
         .file = directory.file("project.vfp"),
         .environment = {}
     };
 
     const ProjectFileHandler pendingHandler { pendingProject };
-    writeProjectSettings(pendingHandler, pendingSettings);
     pendingHandler.save();
 
-    m_projectFile = std::move(pendingProject);
-    m_projectSettings = std::move(pendingSettings);
     m_activeProjectPath = projectFolder / "project.vfp";
-}
 
-void Editor::saveProjectAs(const std::string& filePath) {
-    const std::filesystem::path selectedPath { filePath };
-    const std::string projectName = selectedPath.stem().string();
-
-    if (projectName.empty()) {
-        Util::Log::error("Project name cannot be empty");
-        return;
-    }
-
-    const std::filesystem::path projectFolder = selectedPath.parent_path() / projectName;
-    const Util::Directory directory { projectFolder };
-
-    ProjectFile pendingProject = m_projectFile;
-    pendingProject.file = directory.file("project.vfp");
-    ProjectSettings pendingSettings = m_projectSettings;
-    setProjectName(pendingSettings, projectName);
-
-    const ProjectFileHandler pendingHandler { pendingProject };
-    pendingHandler.addSection("application");
-    pendingHandler.addVariable(
-        "application",
-        "version",
-        FieldValue { .value = std::string{ EngineConfig::ENGINE_VERSION } }
-    );
-
-    pendingHandler.addVariable(
-        "application",
-        "project_name",
-        FieldValue { .value = projectName }
-    );
-    writeProjectSettings(pendingHandler, pendingSettings);
-    pendingHandler.save();
-
-    m_projectFile = std::move(pendingProject);
-    m_projectSettings = std::move(pendingSettings);
-    m_activeProjectPath = projectFolder / "project.vfp";
+    initializeProjectSettings();
 }

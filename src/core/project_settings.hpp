@@ -1,38 +1,90 @@
 #pragma once
 
-#include <any>
 #include <optional>
 #include <string>
 #include <utility>
 #include <vector>
+#include <cstdint>
 
+#include "readable_files/voxelfox_file_handler.hpp"
 #include "util/event_bus.hpp"
 
-//
-// // Read
-// int msaa = ProjectSettings::get<int>(
-//     "rendering/anti_aliasing/msaa"
-// );
-//
-// // Modify
-// ProjectSettings::set(
-//     "rendering/anti_aliasing/msaa",
-//     8
-// );
-//
+enum class SettingsFlags : uint32_t {
+    None      = 0,
+    Multiline = 1 << 0,
+    ReadOnly  = 1 << 1,
+    Hidden    = 1 << 2,
+    Disabled  = 1 << 3,
+};
+
+constexpr SettingsFlags operator|(
+    SettingsFlags a,
+    SettingsFlags b
+) {
+    return static_cast<SettingsFlags>(
+        static_cast<uint32_t>(a) |
+        static_cast<uint32_t>(b)
+    );
+}
+
+constexpr SettingsFlags operator&(
+    SettingsFlags a,
+    SettingsFlags b
+) {
+    return static_cast<SettingsFlags>(
+        static_cast<uint32_t>(a) &
+        static_cast<uint32_t>(b)
+    );
+}
+
+constexpr SettingsFlags operator~(SettingsFlags a) {
+    return static_cast<SettingsFlags>(
+        ~static_cast<uint32_t>(a)
+    );
+}
+
+inline SettingsFlags& operator|=(
+    SettingsFlags& a,
+    SettingsFlags b
+) {
+    return a = a | b;
+}
+
+inline SettingsFlags& operator&=(
+    SettingsFlags& a,
+    SettingsFlags b
+) {
+    return a = a & b;
+}
+
+constexpr bool HasFlag(
+    const SettingsFlags flags,
+    const SettingsFlags flag
+) {
+    return (flags & flag) != SettingsFlags::None;
+}
 
 struct SettingsDescriptor {
-    std::string s_registryName {};
-    std::string s_sectionName {};
-    std::string s_displayName {};
+    std::string s_registryName;
+    std::string s_sectionName;
+    std::string s_displayName;
 
-    std::any s_value {};
+    FieldValue s_value;
+    std::vector<FieldValue> s_options;
+
+    SettingsFlags s_flags = SettingsFlags::None;
 };
 
 struct SettingsChangedEvent : Util::Event {
-    std::any s_value;
+    const std::string& e_registryName;
 
-    explicit SettingsChangedEvent(std::any value) : s_value(std::move(value)) {}
+    explicit SettingsChangedEvent(const std::string& registryName) : e_registryName(registryName) {}
+};
+
+struct PrefixGroupSettingsChangedEvent : Util::Event {
+    const std::string& e_registryName;
+
+    explicit PrefixGroupSettingsChangedEvent(const std::string& registryName) : e_registryName(registryName) {}
 };
 
 inline Util::EventBus engineBus {};
@@ -43,18 +95,32 @@ namespace ProjectSettings {
     template<typename T>
     std::optional<T> get(const std::string& registryName);
 
+    std::string getPrefix(const std::string& registryName);
+
+    std::vector<SettingsDescriptor*> getByPrefix(const std::string& prefix);
+
     void set(const std::string& registryName, const SettingsDescriptor& _descriptor);
 }
 
 struct SettingsRegistrar {
+    template<typename T, typename... Options>
     SettingsRegistrar(
         const std::string& registry,
         const std::string& section,
         const std::string& display,
-        std::any value
+        const SettingsFlags flags,
+        T&& defaultValue,
+        Options&&... options
     ) {
-        ProjectSettings::set(registry, SettingsDescriptor{
-            registry, section, display, std::move(value)
+        ProjectSettings::set(registry, SettingsDescriptor {
+            .s_registryName = registry,
+            .s_sectionName = section,
+            .s_displayName = display,
+            .s_value = FieldValue{ std::forward<T>(defaultValue) },
+            .s_options = {
+                FieldValue{ std::forward<Options>(options) }...
+            },
+            .s_flags = flags
         });
     }
 };
@@ -62,13 +128,26 @@ struct SettingsRegistrar {
 #define CONCAT_IMPL(a, b) a##b
 #define CONCAT(a, b) CONCAT_IMPL(a, b)
 
-#define SETTINGS(registry, section, display, value) \
+#define SETTINGS(registry, section, display, flags, defaultValue, ...) \
     static SettingsRegistrar CONCAT(settings_, __LINE__)( \
-        registry, section, display, value \
+        registry, section, display, flags, defaultValue __VA_OPT__(,) __VA_ARGS__ \
     )
 
 // Registering default settings
 //
 // prs = project settings
-SETTINGS("prs/window.width", "Graphics", "Window Width", 1920);
-SETTINGS("prs/window.height", "Graphics", "Window Height", 1080);
+
+SETTINGS("prs/window.width", "Graphics", "Window Width",
+    SettingsFlags::None, 1920
+);
+
+SETTINGS("prs/editor.description", "Editor", "Description",
+    SettingsFlags::Multiline | SettingsFlags::ReadOnly,
+    std::string("Some description")
+);
+
+SETTINGS("prs/window.mode", "Graphics", "Window Mode",
+    SettingsFlags::None,
+    "Windowed",
+    "Windowed", "Fullscreen", "Borderless"
+);

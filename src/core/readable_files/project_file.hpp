@@ -10,7 +10,9 @@
 using VariableValue = FieldValue;
 using ProjectSection = std::unordered_map<std::string, VariableValue>;
 
+using ProjectFileEnvironment = std::unordered_map<std::string, ProjectSection>;
+
 struct ProjectFile {
     Util::File file;
-    std::unordered_map<std::string, ProjectSection> environment;
+    ProjectFileEnvironment environment {};
 };

@@ -52,19 +52,6 @@ namespace {
 
         return options;
     }
-
-    WindowDisplayMode toWindowDisplayMode(const ProjectDisplayMode displayMode) {
-        switch (displayMode) {
-            case ProjectDisplayMode::Maximized:
-                return WindowDisplayMode::Maximized;
-            case ProjectDisplayMode::Windowed:
-                return WindowDisplayMode::Windowed;
-            case ProjectDisplayMode::Fullscreen:
-                return WindowDisplayMode::Fullscreen;
-        }
-
-        throw std::logic_error("Invalid project display mode");
-    }
 }
 
 int main(const int argc, char* argv[]) {
@@ -80,17 +67,6 @@ int main(const int argc, char* argv[]) {
         return 1;
     }
 
-    std::optional<RuntimeProjectSettings> runtimeSettings;
-    if (options.projectPath.has_value()) {
-        try {
-            runtimeSettings = loadRuntimeProjectSettings(*options.projectPath);
-        }
-        catch (const std::exception& error) {
-            Util::Log::error(std::format("Failed to load runtime project settings: {}", error.what()));
-            return 1;
-        }
-    }
-
     WindowSettings settings {
         .width = 1920,
         .height = 1080,
@@ -100,29 +76,7 @@ int main(const int argc, char* argv[]) {
         .msaaSamples = 2,
     };
 
-    if (runtimeSettings.has_value()) {
-        settings.title = runtimeSettings->applicationName.c_str();
-        settings.displayMode = toWindowDisplayMode(runtimeSettings->displayMode);
-        if (runtimeSettings->displayMode == ProjectDisplayMode::Windowed) {
-            settings.width = runtimeSettings->resolutionWidth;
-            settings.height = runtimeSettings->resolutionHeight;
-        }
-        settings.vsync = runtimeSettings->vsyncEnabled
-            ? VSync::VSyncEnabled
-            : VSync::VSyncDisabled;
-        settings.msaaSamples = runtimeSettings->msaaSamples;
-    }
-
     Window window(settings);
-    if (runtimeSettings.has_value()) {
-        const Vec3 color = runtimeSettings->screenClearColor;
-        glClearColor(
-            static_cast<GLfloat>(color.x),
-            static_cast<GLfloat>(color.y),
-            static_cast<GLfloat>(color.z),
-            1.0f
-        );
-    }
 
     Camera camera;
 
