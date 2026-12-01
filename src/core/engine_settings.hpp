@@ -40,7 +40,7 @@ ENGINE_SETTINGS(
 ENGINE_SETTINGS(
     "eng/window.vsync",
     "Graphics",
-    "VSync",
+    "V-Sync",
     SettingsFlags::None,
     true
 );

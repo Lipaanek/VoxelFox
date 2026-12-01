@@ -10,6 +10,7 @@ Window::Window(const WindowSettings &settings)
     : m_callbackContext {.window = this, .inputSystem = nullptr },
       m_width(settings.width),
       m_height(settings.height) {
+
     if (!glfwInit())
         throw std::runtime_error("Failed to initialize GLFW");
 
@@ -71,8 +72,10 @@ Window::Window(const WindowSettings &settings)
     glEnable(GL_DEPTH_TEST);
 
     // V-Sync
-    glfwSwapInterval(static_cast<int>(settings.vsync));
+    const bool vsync = EngineSettings::get<bool>("eng/window.vsync")
+    .value_or(settings.vsync == VSync::VSyncEnabled);
 
+    glfwSwapInterval(vsync ? 1 : 0);
     // Window resize handling
     glfwSetWindowUserPointer(this->m_handle, &m_callbackContext);
     glfwSetFramebufferSizeCallback(this->m_handle, Window::framebufferSizeCallback);
