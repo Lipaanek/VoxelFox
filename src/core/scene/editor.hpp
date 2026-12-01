@@ -49,5 +49,5 @@ protected:
     // Methods for rendering specific windows
     void renderProjectSettingsWindow();
 
-    void saveProject() const;
+    void saveProject();
 };

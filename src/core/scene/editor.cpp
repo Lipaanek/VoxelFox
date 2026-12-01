@@ -24,12 +24,12 @@
 #include "core/util/util.hpp"
 
 namespace {
-    void reportSaveError(const std::exception& error) {
+    void reportSaveError(const std::exception &error) {
         Util::Log::error(std::format("Failed to save project: {}", error.what()));
         tinyfd_messageBox("Save Project Failed", error.what(), "ok", "error", 1);
     }
 
-    void reportPlaytestError(const std::exception& error) {
+    void reportPlaytestError(const std::exception &error) {
         const std::string message = std::format("Failed to start Playtest: {}", error.what());
         Util::Log::error(message);
         tinyfd_messageBox("Playtest Failed", message.c_str(), "ok", "error", 1);
@@ -38,7 +38,7 @@ namespace {
     std::wstring quoteWindowsArgument(const std::wstring_view argument) {
         std::wstring quoted = L"\"";
         std::size_t backslashes = 0;
-        for (const wchar_t character : argument) {
+        for (const wchar_t character: argument) {
             if (character == L'\\') {
                 ++backslashes;
                 continue;
@@ -47,8 +47,7 @@ namespace {
             if (character == L'"') {
                 quoted.append(backslashes * 2 + 1, L'\\');
                 quoted.push_back(L'"');
-            }
-            else {
+            } else {
                 quoted.append(backslashes, L'\\');
                 quoted.push_back(character);
             }
@@ -60,7 +59,7 @@ namespace {
         return quoted;
     }
 
-    void launchPlaytest(const std::filesystem::path& projectPath) {
+    void launchPlaytest(const std::filesystem::path &projectPath) {
         std::vector<wchar_t> executableBuffer(32768);
         const DWORD executableLength = GetModuleFileNameW(
             nullptr,
@@ -82,14 +81,14 @@ namespace {
             std::wstring(executableBuffer.data(), executableLength)
         );
         const std::filesystem::path absoluteProjectPath =
-            std::filesystem::absolute(projectPath).lexically_normal();
+                std::filesystem::absolute(projectPath).lexically_normal();
         std::wstring commandLine = quoteWindowsArgument(executablePath.native());
         commandLine += L" --playback --project ";
         commandLine += quoteWindowsArgument(absoluteProjectPath.native());
 
-        STARTUPINFOW startupInfo {};
+        STARTUPINFOW startupInfo{};
         startupInfo.cb = static_cast<DWORD>(sizeof(startupInfo));
-        PROCESS_INFORMATION processInfo {};
+        PROCESS_INFORMATION processInfo{};
         if (!CreateProcessW(
             executablePath.c_str(),
             commandLine.data(),
@@ -113,7 +112,7 @@ namespace {
         CloseHandle(processInfo.hProcess);
     }
 
-    bool inputString(const char* label, std::string& value) {
+    bool inputString(const char *label, std::string &value) {
         std::vector<char> buffer(value.size() + 4096, '\0');
         value.copy(buffer.data(), value.size());
 
@@ -127,11 +126,11 @@ namespace {
 
     template<typename T>
     void renderDropdown(
-        const char* label,
-        T& value,
-        const std::vector<FieldValue>& options
+        const char *label,
+        T &value,
+        const std::vector<FieldValue> &options
     ) {
-        auto getLabel = [](const T& v) -> std::string {
+        auto getLabel = [](const T &v) -> std::string {
             if constexpr (std::is_same_v<T, std::string>)
                 return v;
             else if constexpr (std::is_same_v<T, bool>)
@@ -146,7 +145,7 @@ namespace {
             return;
 
         for (std::size_t i = 0; i < options.size(); ++i) {
-            const T* option = std::get_if<T>(&options[i].value);
+            const T *option = std::get_if<T>(&options[i].value);
 
             if (!option)
                 continue;
@@ -168,9 +167,9 @@ namespace {
         ImGui::EndCombo();
     }
 
-    void renderField(SettingsDescriptor& descriptor) {
+    void renderField(SettingsDescriptor &descriptor) {
         ImGui::PushID(descriptor.s_displayName.c_str());
-        std::visit([&](auto& value) -> void {
+        std::visit([&](auto &value) -> void {
             using T = std::decay_t<decltype(value)>;
 
             const bool disabled = HasFlag(
@@ -194,8 +193,7 @@ namespace {
             ) {
                 if (!descriptor.s_options.empty()) {
                     renderDropdown("##value", value, descriptor.s_options);
-                }
-                else {
+                } else {
                     if constexpr (std::is_same_v<T, int>)
                         ImGui::InputInt("##value", &value);
                     else if constexpr (std::is_same_v<T, bool>)
@@ -204,119 +202,120 @@ namespace {
                         ImGui::InputDouble("##value", &value);
                 }
             } else if constexpr (std::is_same_v<T, Vec3>) {
-                double components[] = { value.x, value.y, value.z };
+                double components[] = {value.x, value.y, value.z};
                 if (ImGui::InputScalarN("##value", ImGuiDataType_Double, components, 3)) {
                     value.x = components[0];
                     value.y = components[1];
                     value.z = components[2];
                 }
             } else if constexpr (std::is_same_v<T, std::string>) {
-                const bool multiline = HasFlag(
-                    descriptor.s_flags, SettingsFlags::Multiline
-                );
-
-                const std::size_t extraCapacity = multiline ? 4096 : 256;
-
-                std::vector<char> buffer(
-                    value.size() + extraCapacity, '\0'
-                );
-
-                value.copy(buffer.data(), value.size());
-
-                bool changed = false;
-
-                if (multiline) {
-                    const ImVec2 available = ImGui::GetContentRegionAvail();
-
-                    changed = ImGui::InputTextMultiline(
-                        "##value",
-                        buffer.data(),
-                        buffer.size(),
-                        ImVec2(
-                            available.x,
-                            ImGui::GetTextLineHeight() * 8
-                        )
+                if (!descriptor.s_options.empty()) {
+                    renderDropdown("##value", value, descriptor.s_options);
+                } else {
+                    const bool multiline = HasFlag(
+                        descriptor.s_flags, SettingsFlags::Multiline
                     );
-                }
-                else {
-                    changed = ImGui::InputText(
-                        "##value",
-                        buffer.data(),
-                        buffer.size()
-                    );
-                }
 
-                if (changed)
-                    value = buffer.data();
+                    const std::size_t extraCapacity = multiline ? 4096 : 256;
+
+                    std::vector<char> buffer(
+                        value.size() + extraCapacity, '\0'
+                    );
+
+                    value.copy(buffer.data(), value.size());
+
+                    bool changed = false;
+
+                    if (multiline) {
+                        const ImVec2 available = ImGui::GetContentRegionAvail();
+
+                        changed = ImGui::InputTextMultiline(
+                            "##value",
+                            buffer.data(),
+                            buffer.size(),
+                            ImVec2(
+                                available.x,
+                                ImGui::GetTextLineHeight() * 8
+                            )
+                        );
+                    } else {
+                        changed = ImGui::InputText(
+                            "##value",
+                            buffer.data(),
+                            buffer.size()
+                        );
+                    }
+
+                    if (changed)
+                        value = buffer.data();
+                }
             }
 
             if (disabled || readOnly)
                 ImGui::PopItemFlag();
-
         }, descriptor.s_value.value);
 
 
         ImGui::PopID();
     }
 
-    void loadProjectFile(const std::string& filePath) {
-        const Util::File rawFile { filePath };
-
-        ProjectFileHandler projectHandle { ProjectFile { .file = rawFile } };
-
-        projectHandle.load();
-
-        const auto& env = projectHandle.getEnv();
-
-        for (auto& descriptor : runtimeRegistry) {
-            const auto sectionIt = env.find(descriptor.s_sectionName);
-
+    void applyProjectSettings(const ProjectFileEnvironment &env) {
+        for (SettingsDescriptor *setting: ProjectSettings::getByPrefix("prs/")) {
+            const auto sectionIt = env.find(setting->s_sectionName);
             if (sectionIt == env.end())
                 continue;
 
-            const auto valueIt = sectionIt->second.find(descriptor.s_displayName);
-
+            const auto valueIt = sectionIt->second.find(setting->s_displayName);
             if (valueIt == sectionIt->second.end())
                 continue;
 
-            descriptor.s_value = valueIt->second;
+            if (valueIt->second.value.index() != setting->s_value.value.index()) {
+                Util::Log::warning(std::format(
+                    "Project setting \"{}\" in [{}] has a different type than its default; keeping the default",
+                    setting->s_displayName,
+                    setting->s_sectionName
+                ));
+                continue;
+            }
+
+            setting->s_value = valueIt->second;
         }
     }
 }
 
 Editor::Editor(
-    SceneManager& sceneManager,
-    Window& window,
-    InputSystem& inputSystem,
-    Camera& camera)
+    SceneManager &sceneManager,
+    Window &window,
+    InputSystem &inputSystem,
+    Camera &camera)
     : Environment({
         .sceneManager = sceneManager,
         .window = window,
         .inputSystem = inputSystem,
         .camera = camera,
         .uiRenderMode = UIRenderMode::Editor
-    })
-{
+    }) {
     inputSystem.setEditorDefaultBindings();
 
     m_editorScripts.emplace_back(
         std::make_unique<LuaScript>(m_luaEngine)
     );
 
-    auto& script = *m_editorScripts.back();
+    auto &script = *m_editorScripts.back();
 
     const auto success = script.setScript(
         "assets/scripts/camera_inputs.lua",
-        { "editor" }
+        {"editor"}
     );
 
     Util::Log::scriptLoadLog(success);
 
     m_luaEngine.addScript(&script);
 
-    engineBus.subscribe<PrefixGroupSettingsChangedEvent>("prefix.settings.changed.prs/", [this](const PrefixGroupSettingsChangedEvent& e) {
-        initializeProjectSettings();
-    });
+    engineBus.subscribe<PrefixGroupSettingsChangedEvent>("prefix.settings.changed.prs/",
+                                                         [this](const PrefixGroupSettingsChangedEvent &e) {
+                                                             initializeProjectSettings();
+                                                         });
 
     initializeProjectSettings();
 }
@@ -335,7 +334,7 @@ void Editor::update(const float dt) {
 void Editor::initializeProjectSettings() {
     m_settingsGroups.clear();
 
-    for (auto* setting : ProjectSettings::getByPrefix("prs/")) {
+    for (auto *setting: ProjectSettings::getByPrefix("prs/")) {
         m_settingsGroups[setting->s_sectionName].push_back(setting);
     }
 }
@@ -343,22 +342,21 @@ void Editor::initializeProjectSettings() {
 void Editor::renderProjectSettingsWindow() {
     ImGui::SetNextWindowSize(ImVec2(600, 500));
     if (ImGui::Begin("Project Settings", &this->m_showProjectSettings,
-        ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize)) {
-        for (auto& [sectionName, settings] : m_settingsGroups) {
+                     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize)) {
+        for (auto &[sectionName, settings]: m_settingsGroups) {
             if (!ImGui::CollapsingHeader(sectionName.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
                 continue;
             }
 
             const std::string tableId = sectionName + "Properties";
             if (ImGui::BeginTable(tableId.c_str(), 2,
-                ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg
-                | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_HighlightHoveredColumn)) {
-
+                                  ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg
+                                  | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_HighlightHoveredColumn)) {
                 ImGui::TableSetupColumn("Property");
                 ImGui::TableSetupColumn("Value");
                 ImGui::TableHeadersRow();
 
-                for (auto& settingsField : settings) {
+                for (auto &settingsField: settings) {
                     ImGui::TableNextRow();
 
                     ImGui::TableNextColumn();
@@ -384,11 +382,11 @@ void Editor::renderProjectHub() {
     ImGui::SetNextWindowSize(displaySize, ImGuiCond_Always);
 
     constexpr ImGuiWindowFlags flags =
-        ImGuiWindowFlags_NoDecoration
-        | ImGuiWindowFlags_NoMove
-        | ImGuiWindowFlags_NoSavedSettings
-        | ImGuiWindowFlags_NoResize
-        | ImGuiWindowFlags_NoScrollbar;
+            ImGuiWindowFlags_NoDecoration
+            | ImGuiWindowFlags_NoMove
+            | ImGuiWindowFlags_NoSavedSettings
+            | ImGuiWindowFlags_NoResize
+            | ImGuiWindowFlags_NoScrollbar;
 
     if (ImGui::Begin("VoxelFox Project Hub", nullptr, flags)) {
         constexpr float hubHeight = 360.0f;
@@ -422,7 +420,7 @@ void Editor::renderProjectHub() {
         ImGui::SameLine();
 
         if (ImGui::Button("Browse...", ImVec2(browseButtonWidth, 0.0f))) {
-            const char* folder = tinyfd_selectFolderDialog(
+            const char *folder = tinyfd_selectFolderDialog(
                 "Choose Project Parent Folder",
                 m_projectHubFolder.c_str()
             );
@@ -434,7 +432,8 @@ void Editor::renderProjectHub() {
         }
 
         if (!m_projectHubFolder.empty() && !m_projectHubName.empty()) {
-            const std::filesystem::path preview = std::filesystem::path(m_projectHubFolder) / m_projectHubName / "project.vfp";
+            const std::filesystem::path preview =
+                    std::filesystem::path(m_projectHubFolder) / m_projectHubName / "project.vfp";
             ImGui::TextWrapped("Project file: %s", preview.string().c_str());
         }
 
@@ -465,8 +464,7 @@ void Editor::renderProjectHub() {
 
                 createProject(parentFolder, m_projectHubName);
                 m_showProjectHub = false;
-            }
-            catch (const std::exception& error) {
+            } catch (const std::exception &error) {
                 m_projectHubError = error.what();
                 Util::Log::error(std::format("Failed to create project: {}", error.what()));
             }
@@ -474,8 +472,8 @@ void Editor::renderProjectHub() {
 
         ImGui::SameLine();
         if (ImGui::Button("Open Existing Project", ImVec2(220.0f, 0.0f))) {
-            const char* filters[] = { "*.vfp" };
-            const char* path = tinyfd_openFileDialog(
+            const char *filters[] = {"*.vfp"};
+            const char *path = tinyfd_openFileDialog(
                 "Open VoxelFox Project",
                 "",
                 1,
@@ -488,8 +486,7 @@ void Editor::renderProjectHub() {
                     loadProject(path);
                     m_showProjectHub = false;
                     m_projectHubError.clear();
-                }
-                catch (const std::exception& error) {
+                } catch (const std::exception &error) {
                     m_projectHubError = error.what();
                     Util::Log::error(std::format("Failed to open project: {}", error.what()));
                 }
@@ -502,10 +499,15 @@ void Editor::renderProjectHub() {
     ImGui::End();
 }
 
-void Editor::loadProject(const std::string& filePath) {
-    loadProjectFile(filePath);
+void Editor::loadProject(const std::string &filePath) {
+    ProjectFileHandler loaded{ProjectFile{.file = Util::File(filePath)}};
+    loaded.load();
 
+    applyProjectSettings(loaded.getEnv());
+
+    m_projectFileHandler = std::move(loaded);
     m_activeProjectPath = filePath;
+    initializeProjectSettings();
 
     Util::Log::log(std::format("Loaded project: {}", m_activeProjectPath.string()));
 }
@@ -527,7 +529,7 @@ void Editor::renderEditorUI() {
                 } else {
                     try {
                         saveProject();
-                    } catch (const std::exception& error) {
+                    } catch (const std::exception &error) {
                         reportSaveError(error);
                     }
                 }
@@ -538,16 +540,14 @@ void Editor::renderEditorUI() {
                 try {
                     saveProject();
                     saved = true;
-                }
-                catch (const std::exception& error) {
+                } catch (const std::exception &error) {
                     reportSaveError(error);
                 }
 
                 if (saved) {
                     try {
                         launchPlaytest(m_activeProjectPath);
-                    }
-                    catch (const std::exception& error) {
+                    } catch (const std::exception &error) {
                         reportPlaytestError(error);
                     }
                 }
@@ -574,27 +574,33 @@ void Editor::renderEditorUI() {
     m_uiRenderer.renderEditorDockspace();
 }
 
-void Editor::saveProject() const {
+void Editor::saveProject() {
     if (m_activeProjectPath.empty()) {
         throw std::logic_error("Cannot save a project before choosing a project path");
     }
 
+    ProjectFileEnvironment environment;
+    for (const SettingsDescriptor *setting: ProjectSettings::getByPrefix("prs/")) {
+        environment[setting->s_sectionName].insert_or_assign(
+            setting->s_displayName,
+            setting->s_value
+        );
+    }
+
+    m_projectFileHandler = ProjectFileHandler{
+        ProjectFile{
+            .file = Util::File(m_activeProjectPath),
+            .environment = std::move(environment)
+        }
+    };
     m_projectFileHandler.save();
 }
 
-void Editor::createProject(const std::filesystem::path& parentFolder, const std::string& projectName) {
+void Editor::createProject(const std::filesystem::path &parentFolder, const std::string &projectName) {
     const std::filesystem::path projectFolder = parentFolder / projectName;
-    const Util::Directory directory { projectFolder };
+    const Util::Directory directory{projectFolder};
 
-    const ProjectFile pendingProject {
-        .file = directory.file("project.vfp"),
-        .environment = {}
-    };
-
-    const ProjectFileHandler pendingHandler { pendingProject };
-    pendingHandler.save();
-
-    m_activeProjectPath = projectFolder / "project.vfp";
-
+    m_activeProjectPath = directory.file("project.vfp").path();
+    saveProject();
     initializeProjectSettings();
 }
