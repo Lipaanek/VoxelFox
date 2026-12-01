@@ -6,9 +6,9 @@
 #include <string_view>
 #include <utility>
 
+#include "core/engine_settings.hpp"
 #include "core/camera/camera.hpp"
 #include "core/input/input_system.hpp"
-#include "core/project_settings.hpp"
 #include "core/renderer/renderer.hpp"
 #include "core/scene/environment.hpp"
 #include "core/window/window.hpp"
@@ -61,11 +61,16 @@ int main(const int argc, char* argv[]) {
     }
     catch (const std::exception& error) {
         Util::Log::error(std::format(
-            "{}\nUsage: voxelfox.exe [--editor|--playback|--export] [--project <project.vfp>]",
+            "{}\n Usage: voxelfox.exe [--editor|--playback|--export] [--project <project.vfp>]",
             error.what()
         ));
         return 1;
     }
+
+    // To make sure the dir exists
+    Util::Directory dir { Util::getAPPDATADir() };
+
+    EngineSettings::loadEngineSettings(Util::getAPPDATADir() / "editor.cfg");
 
     WindowSettings settings {
         .width = 1920,
@@ -73,7 +78,7 @@ int main(const int argc, char* argv[]) {
         .title = "VoxelFox",
         .vsync = VSync::VSyncEnabled,
         .displayMode = WindowDisplayMode::Maximized,
-        .msaaSamples = 2,
+        .msaaSamples = 0,
     };
 
     Window window(settings);

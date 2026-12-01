@@ -35,6 +35,10 @@ void ProjectFileHandler::load() {
     m_projectFile.environment = std::move(environment);
 }
 
+void ProjectFileHandler::setEnvironment(ProjectFileEnvironment env) {
+    this->m_projectFile.environment = std::move(env);
+}
+
 void ProjectFileHandler::load(const std::filesystem::path& filePath) {
     ProjectFile pendingProject {
         .file = Util::File(filePath),

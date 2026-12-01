@@ -14,6 +14,8 @@
 #include <utility>
 
 namespace Util {
+    std::filesystem::path getAPPDATADir();
+
     class File {
     public:
         explicit File(std::filesystem::path path);

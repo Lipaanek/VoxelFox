@@ -3,6 +3,9 @@
 #include <cstdio>
 #include <stdexcept>
 
+#include "core/engine_settings.hpp"
+#include "core/project_settings.hpp"
+
 Window::Window(const WindowSettings &settings)
     : m_callbackContext {.window = this, .inputSystem = nullptr },
       m_width(settings.width),
@@ -24,6 +27,7 @@ Window::Window(const WindowSettings &settings)
         }
         m_width = mode->width;
         m_height = mode->height;
+
         glfwWindowHint(GLFW_REFRESH_RATE, mode->refreshRate);
     }
     else if (settings.displayMode == WindowDisplayMode::Windowed) {
@@ -35,7 +39,7 @@ Window::Window(const WindowSettings &settings)
         m_height = settings.height;
     }
 
-    glfwWindowHint(GLFW_SAMPLES, settings.msaaSamples);
+    glfwWindowHint(GLFW_SAMPLES, EngineSettings::get<int>("eng/window.msaa").value_or(settings.msaaSamples));
     glfwWindowHint(
         GLFW_MAXIMIZED,
         settings.displayMode == WindowDisplayMode::Maximized ? GLFW_TRUE : GLFW_FALSE

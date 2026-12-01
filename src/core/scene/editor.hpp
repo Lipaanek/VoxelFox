@@ -18,9 +18,12 @@ private:
     ProjectFileHandler m_projectFileHandler { ProjectFile { .file = Util::File("project.vfp") } } ;
     std::filesystem::path m_activeProjectPath;
 
-    std::unordered_map<std::string, std::vector<SettingsDescriptor*>> m_settingsGroups {};
+    std::unordered_map<std::string, std::vector<SettingsDescriptor*>> m_projectSettingsGroups {};
+    std::unordered_map<std::string, std::vector<SettingsDescriptor*>> m_engineSettingsGroups {};
 
     bool m_showProjectSettings = false;
+    bool m_showEngineSettings = false;
+
     bool m_showProjectHub = true;
     std::string m_projectHubFolder;
     std::string m_projectHubName = "New Game Project";
@@ -41,6 +44,8 @@ public:
 
     void initializeProjectSettings();
 
+    void initializeEngineSettings();
+
     void loadProject(const std::string &filePath);
 
 protected:
@@ -49,5 +54,9 @@ protected:
     // Methods for rendering specific windows
     void renderProjectSettingsWindow();
 
+    void renderEngineSettingsWindow();
+
     void saveProject();
+
+    void saveEngineSettings();
 };

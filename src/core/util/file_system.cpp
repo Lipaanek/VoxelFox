@@ -25,7 +25,7 @@ namespace {
             std::filesystem::create_directories(parent);
     }
 
-    void writeBytes(const std::filesystem::path& path, std::span<const std::byte> bytes, std::ios::openmode mode) {
+    void writeBytes(const std::filesystem::path& path, const std::span<const std::byte> bytes, const std::ios::openmode mode) {
         prepareParentDirectory(path);
         std::ofstream output(path, mode | std::ios::binary);
         if (!output.is_open())
@@ -40,6 +40,17 @@ namespace {
 }
 
 namespace Util {
+    std::filesystem::path getAPPDATADir() {
+        const auto appdataPath = std::getenv("APPDATA");
+
+        if (!appdataPath) {
+            Log::warning("Could not find %APPDATA% folder");
+            return "";
+        }
+
+        return std::filesystem::path(appdataPath) / "VoxelFox";
+    }
+
     File::File(std::filesystem::path path)
         : path_(std::move(path)) {
         if (this->path_.empty())
@@ -63,7 +74,7 @@ namespace Util {
         return this->path_;
     }
 
-    File& File::writeText(std::string_view text) {
+    File& File::writeText(const std::string_view text) {
         prepareParentDirectory(this->path_);
         std::ofstream output(this->path_, std::ios::out | std::ios::trunc);
         if (!output.is_open())
@@ -77,7 +88,7 @@ namespace Util {
         return *this;
     }
 
-    File& File::appendText(std::string_view text) {
+    File& File::appendText(const std::string_view text) {
         prepareParentDirectory(this->path_);
         std::ofstream output(this->path_, std::ios::out | std::ios::app);
         if (!output.is_open())
@@ -91,40 +102,40 @@ namespace Util {
         return *this;
     }
 
-    File& File::writeBinary(std::span<const std::byte> bytes) {
+    File& File::writeBinary(const std::span<const std::byte> bytes) {
         writeBytes(this->path_, bytes, std::ios::out | std::ios::trunc);
         return *this;
     }
 
-    File& File::appendBinary(std::span<const std::byte> bytes) {
+    File& File::appendBinary(const std::span<const std::byte> bytes) {
         writeBytes(this->path_, bytes, std::ios::out | std::ios::app);
         return *this;
     }
 
-    File& File::writeBinary(bool value) {
+    File& File::writeBinary(const bool value) {
         return writeBinary(static_cast<std::uint8_t>(value ? 1 : 0));
     }
 
-    File& File::writeBinary(float value) {
+    File& File::writeBinary(const float value) {
         static_assert(sizeof(float) == sizeof(std::uint32_t) && std::numeric_limits<float>::is_iec559);
         return writeBinary(std::bit_cast<std::uint32_t>(value));
     }
 
-    File& File::writeBinary(double value) {
+    File& File::writeBinary(const double value) {
         static_assert(sizeof(double) == sizeof(std::uint64_t) && std::numeric_limits<double>::is_iec559);
         return writeBinary(std::bit_cast<std::uint64_t>(value));
     }
 
-    File& File::appendBinary(bool value) {
+    File& File::appendBinary(const bool value) {
         return appendBinary(static_cast<std::uint8_t>(value ? 1 : 0));
     }
 
-    File& File::appendBinary(float value) {
+    File& File::appendBinary(const float value) {
         static_assert(sizeof(float) == sizeof(std::uint32_t) && std::numeric_limits<float>::is_iec559);
         return appendBinary(std::bit_cast<std::uint32_t>(value));
     }
 
-    File& File::appendBinary(double value) {
+    File& File::appendBinary(const double value) {
         static_assert(sizeof(double) == sizeof(std::uint64_t) && std::numeric_limits<double>::is_iec559);
         return appendBinary(std::bit_cast<std::uint64_t>(value));
     }
@@ -159,17 +170,17 @@ namespace Util {
         return this->file(name, std::string_view(text));
     }
 
-    Directory& Directory::file(const std::string& name, bool value) {
+    Directory& Directory::file(const std::string& name, const bool value) {
         this->file(name).writeBinary(value);
         return *this;
     }
 
-    Directory& Directory::file(const std::string& name, float value) {
+    Directory& Directory::file(const std::string& name, const float value) {
         this->file(name).writeBinary(value);
         return *this;
     }
 
-    Directory& Directory::file(const std::string& name, double value) {
+    Directory& Directory::file(const std::string& name, const double value) {
         this->file(name).writeBinary(value);
         return *this;
     }

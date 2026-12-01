@@ -89,7 +89,7 @@ struct PrefixGroupSettingsChangedEvent : Util::Event {
 
 inline Util::EventBus engineBus {};
 
-inline std::vector<SettingsDescriptor> runtimeRegistry {};
+inline std::vector<SettingsDescriptor> projectRuntimeRegistry {};
 
 namespace ProjectSettings {
     template<typename T>
@@ -128,7 +128,7 @@ struct SettingsRegistrar {
 #define CONCAT_IMPL(a, b) a##b
 #define CONCAT(a, b) CONCAT_IMPL(a, b)
 
-#define SETTINGS(registry, section, display, flags, defaultValue, ...) \
+#define PROJECT_SETTINGS(registry, section, display, flags, defaultValue, ...) \
     static SettingsRegistrar CONCAT(settings_, __LINE__)( \
         registry, section, display, flags, defaultValue __VA_OPT__(,) __VA_ARGS__ \
     )
@@ -137,16 +137,21 @@ struct SettingsRegistrar {
 //
 // prs = project settings
 
-SETTINGS("prs/window.width", "Graphics", "Window Width",
+PROJECT_SETTINGS("prs/window.width", "Graphics", "Window Width",
     SettingsFlags::None, 1920
 );
 
-SETTINGS("prs/editor.description", "Editor", "Description",
+PROJECT_SETTINGS("prs/editor.description", "Editor", "Description",
     SettingsFlags::Multiline | SettingsFlags::ReadOnly,
     std::string("Some description")
 );
 
-SETTINGS("prs/window.mode", "Graphics", "Window Mode",
+PROJECT_SETTINGS("prs/window.msaa", "Graphics", "MSAA Samples",
+    SettingsFlags::None, 0,
+    0, 1, 2, 4, 8, 16
+);
+
+PROJECT_SETTINGS("prs/window.mode", "Graphics", "Window Mode",
     SettingsFlags::None,
     "Windowed",
     "Windowed", "Fullscreen", "Borderless"

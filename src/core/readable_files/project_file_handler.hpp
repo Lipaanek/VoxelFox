@@ -21,6 +21,8 @@ public:
     void load(const std::filesystem::path& filePath);
     void save() const;
 
+    void setEnvironment(ProjectFileEnvironment env);
+
     void addVariable(const std::string& sectionName, const std::string& variableName, const VariableValue &value);
     void removeVariable(const std::string& sectionName, const std::string& variableName);
 

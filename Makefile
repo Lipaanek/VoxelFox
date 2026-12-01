@@ -44,6 +44,7 @@ RUNNER     ?=
 SRCS = \
 	src/main.cpp \
 	src/core/project_settings.cpp \
+	src/core/engine_settings.cpp \
 	src/scene/demo_scene.cpp \
 	src/core/scene/scene_manager.cpp \
 	src/core/scene/scene.cpp \

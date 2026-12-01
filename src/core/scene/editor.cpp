@@ -18,6 +18,7 @@
 #include "imgui_internal.h"
 #include "scene_manager.hpp"
 #include "tinyfiledialogs.h"
+#include "core/engine_settings.hpp"
 #include "core/input/input_system.hpp"
 #include "core/readable_files/voxelfox_file_handler.hpp"
 #include "core/scripting/lua_script.hpp"
@@ -295,13 +296,14 @@ Editor::Editor(
         .camera = camera,
         .uiRenderMode = UIRenderMode::Editor
     }) {
+
     inputSystem.setEditorDefaultBindings();
 
-    m_editorScripts.emplace_back(
-        std::make_unique<LuaScript>(m_luaEngine)
+    this->m_editorScripts.emplace_back(
+        std::make_unique<LuaScript>(this->m_luaEngine)
     );
 
-    auto &script = *m_editorScripts.back();
+    auto &script = *this->m_editorScripts.back();
 
     const auto success = script.setScript(
         "assets/scripts/camera_inputs.lua",
@@ -310,53 +312,69 @@ Editor::Editor(
 
     Util::Log::scriptLoadLog(success);
 
-    m_luaEngine.addScript(&script);
+    this->m_luaEngine.addScript(&script);
 
-    engineBus.subscribe<PrefixGroupSettingsChangedEvent>("prefix.settings.changed.prs/",
-                                                         [this](const PrefixGroupSettingsChangedEvent &e) {
-                                                             initializeProjectSettings();
-                                                         });
+    engineBus.subscribe<PrefixGroupSettingsChangedEvent>("p_prefix.settings.changed.prs/",
+        [this](const PrefixGroupSettingsChangedEvent &) {
+            initializeProjectSettings();
+    });
+
+    engineBus.subscribe<PrefixGroupSettingsChangedEvent>("e_prefix.settings.changed.prs/",
+        [this](const PrefixGroupSettingsChangedEvent &) {
+            initializeEngineSettings();
+    });
 
     initializeProjectSettings();
+    initializeEngineSettings();
 }
 
 void Editor::update(const float dt) {
-    if (m_showProjectHub) {
+    if (this->m_showProjectHub) {
         return;
     }
 
-    m_luaEngine.runUpdate(dt);
+    this->m_luaEngine.runUpdate(dt);
 
     // Deleted cus editor doesn't need node scripts to be running
     // Environment::update(dt);
 }
 
 void Editor::initializeProjectSettings() {
-    m_settingsGroups.clear();
+    m_projectSettingsGroups.clear();
 
     for (auto *setting: ProjectSettings::getByPrefix("prs/")) {
-        m_settingsGroups[setting->s_sectionName].push_back(setting);
+        this->m_projectSettingsGroups[setting->s_sectionName].push_back(setting);
+    }
+}
+
+void Editor::initializeEngineSettings() {
+    this->m_engineSettingsGroups.clear();
+
+    for (auto *setting: EngineSettings::getByPrefix("eng/")) {
+        this->m_engineSettingsGroups[setting->s_sectionName].push_back(setting);
     }
 }
 
 void Editor::renderProjectSettingsWindow() {
     ImGui::SetNextWindowSize(ImVec2(600, 500));
     if (ImGui::Begin("Project Settings", &this->m_showProjectSettings,
-                     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize)) {
-        for (auto &[sectionName, settings]: m_settingsGroups) {
+            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize)) {
+
+        for (auto &[sectionName, settings]: this->m_projectSettingsGroups) {
             if (!ImGui::CollapsingHeader(sectionName.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
                 continue;
             }
 
             const std::string tableId = sectionName + "Properties";
             if (ImGui::BeginTable(tableId.c_str(), 2,
-                                  ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg
-                                  | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_HighlightHoveredColumn)) {
+                ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg
+                | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_HighlightHoveredColumn)) {
+
                 ImGui::TableSetupColumn("Property");
                 ImGui::TableSetupColumn("Value");
                 ImGui::TableHeadersRow();
 
-                for (auto &settingsField: settings) {
+                for (const auto& settingsField: settings) {
                     ImGui::TableNextRow();
 
                     ImGui::TableNextColumn();
@@ -371,6 +389,49 @@ void Editor::renderProjectSettingsWindow() {
                 ImGui::EndTable();
             }
         }
+    }
+
+    ImGui::End();
+}
+
+void Editor::renderEngineSettingsWindow() {
+    ImGui::SetNextWindowSize(ImVec2(600, 500));
+    if (ImGui::Begin("Engine Settings", &this->m_showEngineSettings,
+            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize)) {
+
+        for (auto &[sectionName, settings]: this->m_engineSettingsGroups) {
+            if (!ImGui::CollapsingHeader(sectionName.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+                continue;
+            }
+
+            const std::string tableId = sectionName + "Properties";
+            if (ImGui::BeginTable(tableId.c_str(), 2,
+                ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg
+                | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_HighlightHoveredColumn)) {
+
+                ImGui::TableSetupColumn("Property");
+                ImGui::TableSetupColumn("Value");
+                ImGui::TableHeadersRow();
+
+                for (const auto& settingsField: settings) {
+                    ImGui::TableNextRow();
+
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%s", settingsField->s_displayName.c_str());
+
+                    ImGui::TableNextColumn();
+                    renderField(
+                        *settingsField
+                    );
+                }
+
+                ImGui::EndTable();
+            }
+        }
+    }
+
+    if (ImGui::Button("Save Settings")) {
+        this->saveEngineSettings();
     }
 
     ImGui::End();
@@ -405,16 +466,16 @@ void Editor::renderProjectHub() {
         ImGui::TextUnformatted("Create a project");
 
         ImGui::SetNextItemWidth(hubWidth);
-        if (inputString("Project name", m_projectHubName)) {
-            m_projectHubError.clear();
+        if (inputString("Project name", this->m_projectHubName)) {
+            this->m_projectHubError.clear();
         }
 
         ImGui::TextUnformatted("Parent folder");
 
         ImGui::SetNextItemWidth(hubWidth - browseButtonWidth - ImGui::GetStyle().ItemSpacing.x);
 
-        if (inputString("##projectFolder", m_projectHubFolder)) {
-            m_projectHubError.clear();
+        if (inputString("##projectFolder", this->m_projectHubFolder)) {
+            this->m_projectHubError.clear();
         }
 
         ImGui::SameLine();
@@ -422,35 +483,35 @@ void Editor::renderProjectHub() {
         if (ImGui::Button("Browse...", ImVec2(browseButtonWidth, 0.0f))) {
             const char *folder = tinyfd_selectFolderDialog(
                 "Choose Project Parent Folder",
-                m_projectHubFolder.c_str()
+                this->m_projectHubFolder.c_str()
             );
 
             if (folder != nullptr) {
-                m_projectHubFolder = folder;
-                m_projectHubError.clear();
+                this->m_projectHubFolder = folder;
+                this->m_projectHubError.clear();
             }
         }
 
-        if (!m_projectHubFolder.empty() && !m_projectHubName.empty()) {
+        if (!this->m_projectHubFolder.empty() && !this->m_projectHubName.empty()) {
             const std::filesystem::path preview =
-                    std::filesystem::path(m_projectHubFolder) / m_projectHubName / "project.vfp";
+                    std::filesystem::path(this->m_projectHubFolder) / this->m_projectHubName / "project.vfp";
             ImGui::TextWrapped("Project file: %s", preview.string().c_str());
         }
 
-        if (!m_projectHubError.empty()) {
-            ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.35f, 1.0f), "%s", m_projectHubError.c_str());
+        if (!this->m_projectHubError.empty()) {
+            ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.35f, 1.0f), "%s", this->m_projectHubError.c_str());
         }
 
         ImGui::Spacing();
         if (ImGui::Button("Create Project", ImVec2(220.0f, 0.0f))) {
-            m_projectHubError.clear();
+            this->m_projectHubError.clear();
             try {
-                const std::filesystem::path parentFolder(m_projectHubFolder);
-                const std::filesystem::path projectName(m_projectHubName);
+                const std::filesystem::path parentFolder(this->m_projectHubFolder);
+                const std::filesystem::path projectName(this->m_projectHubName);
                 if (parentFolder.empty() || !std::filesystem::is_directory(parentFolder)) {
                     throw std::invalid_argument("Choose an existing parent folder.");
                 }
-                if (m_projectHubName.find_first_not_of(" \t\r\n") == std::string::npos
+                if (this->m_projectHubName.find_first_not_of(" \t\r\n") == std::string::npos
                     || projectName == "."
                     || projectName == ".."
                     || projectName.has_parent_path()
@@ -462,10 +523,10 @@ void Editor::renderProjectHub() {
                     throw std::runtime_error("A folder with that project name already exists.");
                 }
 
-                createProject(parentFolder, m_projectHubName);
-                m_showProjectHub = false;
+                createProject(parentFolder, this->m_projectHubName);
+                this->m_showProjectHub = false;
             } catch (const std::exception &error) {
-                m_projectHubError = error.what();
+                this->m_projectHubError = error.what();
                 Util::Log::error(std::format("Failed to create project: {}", error.what()));
             }
         }
@@ -484,10 +545,10 @@ void Editor::renderProjectHub() {
             if (path != nullptr) {
                 try {
                     loadProject(path);
-                    m_showProjectHub = false;
-                    m_projectHubError.clear();
+                    this->m_showProjectHub = false;
+                    this->m_projectHubError.clear();
                 } catch (const std::exception &error) {
-                    m_projectHubError = error.what();
+                    this->m_projectHubError = error.what();
                     Util::Log::error(std::format("Failed to open project: {}", error.what()));
                 }
             }
@@ -505,15 +566,15 @@ void Editor::loadProject(const std::string &filePath) {
 
     applyProjectSettings(loaded.getEnv());
 
-    m_projectFileHandler = std::move(loaded);
-    m_activeProjectPath = filePath;
+    this->m_projectFileHandler = std::move(loaded);
+    this->m_activeProjectPath = filePath;
     initializeProjectSettings();
 
-    Util::Log::log(std::format("Loaded project: {}", m_activeProjectPath.string()));
+    Util::Log::log(std::format("Loaded project: {}", this->m_activeProjectPath.string()));
 }
 
 void Editor::renderEditorUI() {
-    if (m_showProjectHub) {
+    if (this->m_showProjectHub) {
         renderProjectHub();
         return;
     }
@@ -521,11 +582,14 @@ void Editor::renderEditorUI() {
     if (this->m_showProjectSettings)
         this->renderProjectSettingsWindow();
 
+    if (this->m_showEngineSettings)
+        this->renderEngineSettingsWindow();
+
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("File")) {
             if (ImGui::MenuItem("Save Project")) {
                 if (m_activeProjectPath.empty()) {
-                    m_showProjectHub = true;
+                    this->m_showProjectHub = true;
                 } else {
                     try {
                         saveProject();
@@ -535,7 +599,7 @@ void Editor::renderEditorUI() {
                 }
             }
 
-            if (ImGui::MenuItem("Playtest", nullptr, false, !m_activeProjectPath.empty())) {
+            if (ImGui::MenuItem("Playtest", nullptr, false, !this->m_activeProjectPath.empty())) {
                 bool saved = false;
                 try {
                     saveProject();
@@ -546,7 +610,7 @@ void Editor::renderEditorUI() {
 
                 if (saved) {
                     try {
-                        launchPlaytest(m_activeProjectPath);
+                        launchPlaytest(this->m_activeProjectPath);
                     } catch (const std::exception &error) {
                         reportPlaytestError(error);
                     }
@@ -554,7 +618,7 @@ void Editor::renderEditorUI() {
             }
 
             if (ImGui::MenuItem("Project Hub")) {
-                m_showProjectHub = true;
+                this->m_showProjectHub = true;
             }
 
             ImGui::EndMenu();
@@ -565,17 +629,21 @@ void Editor::renderEditorUI() {
                 this->m_showProjectSettings = true;
             }
 
+            if (ImGui::MenuItem("Engine Settings")) {
+                this->m_showEngineSettings = true;
+            }
+
             ImGui::EndMenu();
         }
 
         ImGui::EndMainMenuBar();
     }
 
-    m_uiRenderer.renderEditorDockspace();
+    this->m_uiRenderer.renderEditorDockspace();
 }
 
 void Editor::saveProject() {
-    if (m_activeProjectPath.empty()) {
+    if (this->m_activeProjectPath.empty()) {
         throw std::logic_error("Cannot save a project before choosing a project path");
     }
 
@@ -587,20 +655,34 @@ void Editor::saveProject() {
         );
     }
 
-    m_projectFileHandler = ProjectFileHandler{
+    this->m_projectFileHandler = ProjectFileHandler{
         ProjectFile{
-            .file = Util::File(m_activeProjectPath),
+            .file = Util::File(this->m_activeProjectPath),
             .environment = std::move(environment)
         }
     };
-    m_projectFileHandler.save();
+    this->m_projectFileHandler.save();
+}
+
+void Editor::saveEngineSettings() {
+    ProjectFileEnvironment environment;
+    for (const SettingsDescriptor *setting: EngineSettings::getByPrefix("eng/")) {
+        environment[setting->s_sectionName].insert_or_assign(
+            setting->s_displayName,
+            setting->s_value
+        );
+    }
+
+    engineFileHandler.setEnvironment(environment);
+
+    engineFileHandler.save();
 }
 
 void Editor::createProject(const std::filesystem::path &parentFolder, const std::string &projectName) {
     const std::filesystem::path projectFolder = parentFolder / projectName;
     const Util::Directory directory{projectFolder};
 
-    m_activeProjectPath = directory.file("project.vfp").path();
+    this->m_activeProjectPath = directory.file("project.vfp").path();
     saveProject();
     initializeProjectSettings();
 }

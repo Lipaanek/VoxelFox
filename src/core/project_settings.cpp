@@ -5,14 +5,14 @@
 
 #include "util/util.hpp"
 
-SettingsDescriptor* getDescriptor(const std::string& registryName) {
-    const auto it = std::ranges::find_if(runtimeRegistry,
+static SettingsDescriptor* getDescriptor(const std::string& registryName) {
+    const auto it = std::ranges::find_if(projectRuntimeRegistry,
         [&registryName](const SettingsDescriptor& entry) {
             return entry.s_registryName == registryName;
         }
     );
 
-    if (it != runtimeRegistry.end()) {
+    if (it != projectRuntimeRegistry.end()) {
         return &(*it);
     }
 
@@ -27,13 +27,19 @@ namespace ProjectSettings {
         if (!descriptor)
             return std::nullopt;
 
-        const auto* value = std::any_cast<T>(&descriptor->s_value);
+        const auto* value = std::get_if<T>(&descriptor->s_value.value);
 
         if (!value)
             return std::nullopt;
 
         return *value;
     }
+
+    template std::optional<int> get<int>(const std::string&);
+    template std::optional<bool> get<bool>(const std::string&);
+    template std::optional<double> get<double>(const std::string&);
+    template std::optional<std::string> get<std::string>(const std::string&);
+    template std::optional<Vec3> get<Vec3>(const std::string&);
 
     std::string getPrefix(const std::string& registryName) {
         const auto pos = registryName.find('/');
@@ -53,7 +59,7 @@ namespace ProjectSettings {
 
         std::vector<SettingsDescriptor*> result;
 
-        for (auto& descriptor : runtimeRegistry) {
+        for (auto& descriptor : projectRuntimeRegistry) {
             if (descriptor.s_registryName.compare(0, prefix.size(), prefix) == 0) {
                 result.push_back(&descriptor);
             }
@@ -66,8 +72,8 @@ namespace ProjectSettings {
         auto* descriptor = getDescriptor(registryName);
 
         if (!descriptor) {
-            runtimeRegistry.push_back(_descriptor);
-            descriptor = &runtimeRegistry.back();
+            projectRuntimeRegistry.push_back(_descriptor);
+            descriptor = &projectRuntimeRegistry.back();
         }
         else if (typeid(descriptor->s_value.value) != typeid(_descriptor.s_value.value)) {
             Util::Log::warning("Type mismatch when setting: " + registryName);
@@ -78,7 +84,7 @@ namespace ProjectSettings {
         }
 
         engineBus.emit(descriptor->s_registryName, SettingsChangedEvent(descriptor->s_registryName));
-        engineBus.emit("prefix.settings.changed." + ProjectSettings::getPrefix(descriptor->s_registryName),
+        engineBus.emit("p_prefix.settings.changed." + ProjectSettings::getPrefix(descriptor->s_registryName),
             PrefixGroupSettingsChangedEvent(descriptor->s_registryName));
     }
 }
