@@ -56,6 +56,7 @@ SRCS = \
 	src/core/renderer/buffer.cpp \
 	src/core/renderer/vertex_array.cpp \
 	src/core/resources/resource_manager.cpp \
+	src/core/resources/resource_directories.cpp \
 	src/core/resources/resource_file_handler.cpp \
 	src/core/resources/resource_types/mesh_resource.cpp \
 	src/core/renderer/mesh/mesh_renderer.cpp \
@@ -111,6 +112,7 @@ TEST_SRCS = \
 	tests/test_project_settings.cpp \
 	tests/test_voxelfox_file_handler.cpp \
 	tests/test_resource_manager.cpp \
+	tests/test_resource_directories.cpp \
 	tests/test_resource_file_handler.cpp \
 	tests/test_scene_file_handler.cpp \
 

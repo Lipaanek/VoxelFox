@@ -21,6 +21,7 @@
 #include "core/engine_settings.hpp"
 #include "core/input/input_system.hpp"
 #include "core/readable_files/voxelfox_file_handler.hpp"
+#include "core/resources/resource_directories.hpp"
 #include "core/scripting/lua_script.hpp"
 #include "core/util/util.hpp"
 
@@ -561,13 +562,16 @@ void Editor::renderProjectHub() {
 }
 
 void Editor::loadProject(const std::string &filePath) {
-    ProjectFileHandler loaded{ProjectFile{.file = Util::File(filePath)}};
+    const std::filesystem::path projectFilePath =
+        std::filesystem::absolute(filePath).lexically_normal();
+    ProjectFileHandler loaded{ProjectFile{.file = Util::File(projectFilePath)}};
     loaded.load();
 
+    ResourceDirectories::getRawFolder(projectFilePath.parent_path());
     applyProjectSettings(loaded.getEnv());
 
     this->m_projectFileHandler = std::move(loaded);
-    this->m_activeProjectPath = filePath;
+    this->m_activeProjectPath = projectFilePath;
     initializeProjectSettings();
 
     Util::Log::log(std::format("Loaded project: {}", this->m_activeProjectPath.string()));
@@ -679,9 +683,11 @@ void Editor::saveEngineSettings() {
 }
 
 void Editor::createProject(const std::filesystem::path &parentFolder, const std::string &projectName) {
-    const std::filesystem::path projectFolder = parentFolder / projectName;
+    const std::filesystem::path projectFolder =
+        std::filesystem::absolute(parentFolder / projectName).lexically_normal();
     const Util::Directory directory{projectFolder};
 
+    ResourceDirectories::getRawFolder(projectFolder);
     this->m_activeProjectPath = directory.file("project.vfp").path();
     saveProject();
     initializeProjectSettings();

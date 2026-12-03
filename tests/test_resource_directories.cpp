@@ -1,0 +1,102 @@
+#include "catch_amalgamated.hpp"
+
+#include "core/resources/resource_directories.hpp"
+
+#include <chrono>
+#include <filesystem>
+#include <string>
+#include <system_error>
+
+namespace {
+    class TemporaryDirectory {
+    public:
+        explicit TemporaryDirectory(const std::string& prefix) {
+            const auto suffix = std::chrono::steady_clock::now().time_since_epoch().count();
+            m_path = std::filesystem::temp_directory_path()
+                / (prefix + std::to_string(suffix));
+            std::filesystem::create_directories(m_path);
+        }
+
+        ~TemporaryDirectory() {
+            std::error_code error;
+            std::filesystem::remove_all(m_path, error);
+        }
+
+        [[nodiscard]] const std::filesystem::path& path() const {
+            return m_path;
+        }
+
+    private:
+        std::filesystem::path m_path;
+    };
+
+    class CurrentDirectoryGuard {
+    public:
+        explicit CurrentDirectoryGuard(const std::filesystem::path& path)
+            : m_previousPath(std::filesystem::current_path()) {
+            std::filesystem::current_path(path);
+        }
+
+        ~CurrentDirectoryGuard() {
+            std::error_code error;
+            std::filesystem::current_path(m_previousPath, error);
+        }
+
+    private:
+        std::filesystem::path m_previousPath;
+    };
+}
+
+TEST_CASE("ResourceDirectories creates raw and type folders under the project root") {
+    TemporaryDirectory temporaryDirectory("voxelfox_resource_directories_");
+    const auto projectRoot = temporaryDirectory.path() / "project";
+
+    const auto rawFolder = ResourceDirectories::getRawFolder(projectRoot);
+    const auto meshFolder = ResourceDirectories::getTypeFolder(projectRoot, "mesh_resources");
+    const auto lightFolder = ResourceDirectories::getTypeFolder(projectRoot, "light_resources");
+
+    CHECK(rawFolder.path() == projectRoot / ".engine" / "raw");
+    CHECK(meshFolder.path() == projectRoot / ".engine" / "mesh_resources");
+    CHECK(lightFolder.path() == projectRoot / ".engine" / "light_resources");
+    CHECK(std::filesystem::is_directory(rawFolder.path()));
+    CHECK(std::filesystem::is_directory(meshFolder.path()));
+    CHECK(std::filesystem::is_directory(lightFolder.path()));
+}
+
+TEST_CASE("ResourceDirectories reuses existing folders and creates type folders lazily") {
+    TemporaryDirectory temporaryDirectory("voxelfox_resource_directory_reuse_");
+    const auto projectRoot = temporaryDirectory.path() / "project";
+    const auto engineRoot = projectRoot / ".engine";
+    const auto meshPath = engineRoot / "mesh_resources";
+    std::filesystem::create_directories(meshPath);
+    Util::File(meshPath / "marker.txt").writeText("preserve");
+
+    const auto firstLookup = ResourceDirectories::getTypeFolder(projectRoot, "mesh_resources");
+    const auto secondLookup = ResourceDirectories::getTypeFolder(projectRoot, "mesh_resources");
+
+    CHECK(firstLookup.path() == secondLookup.path());
+    CHECK(Util::File::read((meshPath / "marker.txt").string()) == "preserve");
+    CHECK_FALSE(std::filesystem::exists(engineRoot / "raw"));
+}
+
+TEST_CASE("ResourceDirectories uses the supplied project root instead of the current directory") {
+    TemporaryDirectory temporaryDirectory("voxelfox_resource_directory_root_");
+    const auto projectRoot = temporaryDirectory.path() / "project";
+    const auto workingDirectory = temporaryDirectory.path() / "working";
+    std::filesystem::create_directories(workingDirectory);
+
+    const CurrentDirectoryGuard currentDirectoryGuard(workingDirectory);
+    const auto rawFolder = ResourceDirectories::getRawFolder(projectRoot);
+
+    CHECK(rawFolder.path() == projectRoot / ".engine" / "raw");
+    CHECK(std::filesystem::is_directory(projectRoot / ".engine" / "raw"));
+    CHECK_FALSE(std::filesystem::exists(workingDirectory / ".engine"));
+}
+
+TEST_CASE("ResourceDirectories rejects resource folder names that escape the engine folder") {
+    TemporaryDirectory temporaryDirectory("voxelfox_resource_directory_invalid_name_");
+    const auto projectRoot = temporaryDirectory.path() / "project";
+
+    CHECK_THROWS(ResourceDirectories::getTypeFolder(projectRoot, "../outside"));
+    CHECK_FALSE(std::filesystem::exists(temporaryDirectory.path() / "outside"));
+}
