@@ -1,5 +1,5 @@
 #include "resource_manager.hpp"
 
-void ResourceManager::unload(ResourceID id) {
+void ResourceManager::unload(const ResourceID id) {
     m_cache.erase(id);
 }

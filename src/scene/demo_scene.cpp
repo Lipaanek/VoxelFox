@@ -24,10 +24,11 @@ std::unique_ptr<Scene> createDemoScene() {
         return {};
     }
 
-    MeshResourceLoadInfo meshLoadInfo;
-    meshLoadInfo.meshData = &wellMeshData;
-
-    const auto meshResource = scene->getResourceManager().load<MeshResource>(meshLoadInfo);
+    const auto meshResource = scene->getResourceManager().create<MeshResource>(
+        [&wellMeshData](MeshResource& resource) {
+            return resource.setup(wellMeshData);
+        }
+    );
 
     if (!meshResource)
         return {};

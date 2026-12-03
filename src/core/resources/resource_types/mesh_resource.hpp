@@ -8,9 +8,7 @@
 #include "../../renderer/mesh/vertex.hpp"
 
 struct MeshResourceLoadInfo : ResourceLoadInfo {
-    std::string objectFile;
-    std::string materialFile;
-    const MeshData* meshData = nullptr;
+    std::string s_resourcePath;
 };
 
 struct MeshAssetRefs : AssetRefs {
@@ -20,6 +18,8 @@ struct MeshAssetRefs : AssetRefs {
 
 class MeshResource : public Resource {
 private:
+    MeshAssetRefs m_assetRefs;
+
     VertexArray m_vao;
     Buffer m_vbo { BufferType::ArrayBuffer };
     Buffer m_ebo { BufferType::ElementBuffer };
@@ -45,4 +45,6 @@ public:
     Buffer& getEBO() { return m_ebo; }
     VertexArray& getVAO() { return m_vao; }
     [[nodiscard]] GLsizei getIndexCount() const { return m_indexCount; }
+
+    [[nodiscard]] const MeshAssetRefs& getRefs() const override { return m_assetRefs; }
 };

@@ -16,14 +16,15 @@ public:
 
     virtual bool loadFromFile(const ResourceLoadInfo& loadInfo) = 0;
 
-    [[nodiscard]] ResourceID getID() const { return id; }
-    [[nodiscard]] const std::string& getPath() const { return path; }
+    [[nodiscard]] ResourceID getID() const { return m_id; }
+    [[nodiscard]] const std::string& getPath() const { return m_path; }
+    [[nodiscard]] virtual const AssetRefs& getRefs() const { return m_assetRefs; }
 
 protected:
-    ResourceID id = 0;
-    std::string path;
+    ResourceID m_id = 0;
+    std::string m_path;
 
-    AssetRefs assetRefs;
+    AssetRefs m_assetRefs;
 
 private:
     friend class ResourceManager;

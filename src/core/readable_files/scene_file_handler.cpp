@@ -21,8 +21,8 @@ SceneFile SceneFileHandler::read() const {
         }
 
         SceneSection section {
-            .name = sourceSection->name,
-            .properties = {}
+            .s_name = sourceSection->name,
+            .s_properties = {}
         };
         for (const auto& sectionElement : sourceSection->elements) {
             const auto* field = std::get_if<Field>(&sectionElement);
@@ -30,7 +30,7 @@ SceneFile SceneFileHandler::read() const {
                 continue;
             }
 
-            if (!section.properties.emplace(field->name, field->fieldValue).second) {
+            if (!section.s_properties.emplace(field->name, field->fieldValue).second) {
                 throw std::runtime_error(std::format("Duplicate property: {}", field->name));
             }
         }

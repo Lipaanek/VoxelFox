@@ -2,6 +2,9 @@
 
 #include "../../model_loading/obj_loader.hpp"
 #include "../../util/util.hpp"
+#include "core/readable_files/voxelfox_file_handler.hpp"
+
+#include <filesystem>
 
 bool MeshResource::setup(const MeshData& data) {
     if (data.vertices.empty() || data.indices.empty()) {
@@ -25,28 +28,60 @@ bool MeshResource::loadFromFile(const ResourceLoadInfo& loadInfo) {
         return false;
     }
 
-    if (data->meshData) {
-        return setup(*data->meshData);
-    }
-
-    if (data->objectFile.empty()) {
-        Util::Log::error("MeshResource requires mesh data or an object file");
+    if (data->s_resourcePath.empty()) {
+        Util::Log::error("MeshResource requires a resource path");
         return false;
     }
 
+    auto file = VoxelFoxFileHandler::readFile(Util::File { data->s_resourcePath });
+    auto* section = VoxelFoxFileHandler::getSection(file, "Data");
+    if (!section) {
+        Util::Log::error("Mesh resource file is missing the Data section");
+        return false;
+    }
+
+    auto* objFile = VoxelFoxFileHandler::getField(*section, "obj");
+    auto* matFile = VoxelFoxFileHandler::getField(*section, "mat");
+    if (!objFile || !matFile) {
+        Util::Log::error("Mesh resource file is missing obj or mat");
+        return false;
+    }
+
+    const auto* objFilePath = std::get_if<std::string>(&objFile->fieldValue.value);
+    const auto* matFilePath = std::get_if<std::string>(&matFile->fieldValue.value);
+    if (!objFilePath || objFilePath->empty() || !matFilePath) {
+        Util::Log::error("Mesh resource obj and mat fields must be strings, with a non-empty obj");
+        return false;
+    }
+
+    const std::filesystem::path resourceDirectory =
+        std::filesystem::path(data->s_resourcePath).parent_path();
+    const auto resolveAssetPath = [&resourceDirectory](const std::string& path) {
+        if (path.empty())
+            return path;
+
+        std::filesystem::path assetPath(path);
+        if (assetPath.is_relative())
+            assetPath = resourceDirectory / assetPath;
+        return assetPath.lexically_normal().string();
+    };
+    const std::string objectFilePath = resolveAssetPath(*objFilePath);
+    const std::string materialFilePath = resolveAssetPath(*matFilePath);
+
     ObjLoader loader;
+
     const MeshData meshData = loader.load(
-        data->objectFile,
-        data->materialFile
+        objectFilePath,
+        materialFilePath
     );
 
-    const MeshAssetRefs refs {
-        .objectFile = data->objectFile,
-        .materialFile = data->materialFile
+    MeshAssetRefs refs {
+        .objectFile = objectFilePath,
+        .materialFile = materialFilePath
     };
 
-    this->assetRefs = refs;
-    this->path = data->objectFile;
+    this->m_assetRefs = std::move(refs);
+    this->m_path = data->s_resourcePath;
 
     return setup(meshData);
 }

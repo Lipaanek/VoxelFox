@@ -3,6 +3,7 @@
 #include <memory>
 #include <unordered_map>
 #include <type_traits>
+#include <utility>
 
 #include "resource.hpp"
 #include "../util/util.hpp"
@@ -13,6 +14,21 @@ private:
     ResourceID m_nextID_ = 1;
 
 public:
+    template<typename T, typename Initializer>
+    std::shared_ptr<T> create(Initializer&& initialize) {
+        static_assert(std::is_base_of_v<Resource, T>);
+
+        auto resource = std::make_shared<T>();
+        if (!std::forward<Initializer>(initialize)(*resource)) {
+            Util::Log::error("ResourceManager: failed to create resource");
+            return {};
+        }
+
+        resource->m_id = m_nextID_++;
+        m_cache.emplace(resource->m_id, resource);
+        return resource;
+    }
+
     template<typename T>
     std::shared_ptr<T> load(const ResourceLoadInfo& loadInfo) {
         static_assert(std::is_base_of_v<Resource, T>);
@@ -23,15 +39,15 @@ public:
             return {};
         }
 
-        resource->id = m_nextID_++;
-        m_cache.emplace(resource->id, resource);
+        resource->m_id = m_nextID_++;
+        m_cache.emplace(resource->m_id, resource);
         return resource;
     }
 
     void unload(ResourceID id);
 
     template<typename T>
-    std::shared_ptr<T> getResource(ResourceID id) const {
+    std::shared_ptr<T> getResource(const ResourceID id) const {
         static_assert(std::is_base_of_v<Resource, T>);
 
         const auto it = m_cache.find(id);

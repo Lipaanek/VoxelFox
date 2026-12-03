@@ -56,9 +56,10 @@ void Voxel::onTreeEnter(Scene *newScene) {
         return;
 
     const MeshData data = buildMeshData();
-    MeshResourceLoadInfo loadInfo;
-    loadInfo.meshData = &data;
-    if (auto resource = newScene->getResourceManager().load<MeshResource>(loadInfo))
+    if (const auto resource = newScene->getResourceManager().create<MeshResource>(
+        [&data](MeshResource& meshResource) {
+            return meshResource.setup(data);
+        }))
         setMesh(resource->getID());
 }
 
@@ -97,9 +98,10 @@ void Voxel::setSize(const float size) {
             }
         }
 
-        MeshResourceLoadInfo loadInfo;
-        loadInfo.meshData = &data;
-        if (auto resource = scene->getResourceManager().load<MeshResource>(loadInfo))
+        if (auto resource = scene->getResourceManager().create<MeshResource>(
+            [&data](MeshResource& meshResource) {
+                return meshResource.setup(data);
+            }))
             setMesh(resource->getID());
     }
 }

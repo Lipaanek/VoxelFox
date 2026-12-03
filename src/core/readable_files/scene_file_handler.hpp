@@ -9,8 +9,8 @@
 using SceneFileValue = FieldValue;
 
 struct SceneSection {
-    std::string name;
-    std::unordered_map<std::string, SceneFileValue> properties;
+    std::string s_name;
+    std::unordered_map<std::string, SceneFileValue> s_properties;
 };
 
 using SceneFile = std::vector<SceneSection>;

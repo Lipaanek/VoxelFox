@@ -41,3 +41,23 @@ TEST_CASE("ResourceManager does not cache resources that fail to load") {
 
     CHECK_FALSE(manager.load<TestResource>(loadInfo));
 }
+
+TEST_CASE("ResourceManager caches initialized resources created in memory") {
+    ResourceManager manager;
+
+    const auto resource = manager.create<TestResource>([](TestResource&) {
+        return true;
+    });
+
+    REQUIRE(resource);
+    CHECK(resource->getID() != 0);
+    CHECK(manager.getResource<TestResource>(resource->getID()) == resource);
+}
+
+TEST_CASE("ResourceManager does not cache resources that fail creation") {
+    ResourceManager manager;
+
+    CHECK_FALSE(manager.create<TestResource>([](TestResource&) {
+        return false;
+    }));
+}

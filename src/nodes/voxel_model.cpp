@@ -182,9 +182,11 @@ void VoxelModel::bake() {
                 return;
             }
         } else {
-            MeshResourceLoadInfo loadInfo;
-            loadInfo.meshData = &meshData;
-            const auto resource = scene->getResourceManager().load<MeshResource>(loadInfo);
+            const auto resource = scene->getResourceManager().create<MeshResource>(
+                [&meshData](MeshResource& meshResource) {
+                    return meshResource.setup(meshData);
+                }
+            );
             if (!resource)
                 return;
             setMesh(resource->getID());
