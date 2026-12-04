@@ -35,20 +35,20 @@ TEST_CASE("ObjLoader loads a triangle with MTL colors") {
     ObjLoader loader;
     MeshData data = loader.load(OBJ_PATH);
 
-    REQUIRE(data.vertices.size() == 3);
-    REQUIRE(data.indices.size() == 3);
-    REQUIRE(data.indices[0] == 0);
-    REQUIRE(data.indices[1] == 1);
-    REQUIRE(data.indices[2] == 2);
+    REQUIRE(data.s_vertices.size() == 3);
+    REQUIRE(data.s_indices.size() == 3);
+    REQUIRE(data.s_indices[0] == 0);
+    REQUIRE(data.s_indices[1] == 1);
+    REQUIRE(data.s_indices[2] == 2);
 
-    for (const Vertex& v : data.vertices) {
-        REQUIRE(approxEqual(v.color, glm::vec3(1.0f, 0.0f, 0.0f)));
+    for (const Vertex& v : data.s_vertices) {
+        REQUIRE(approxEqual(v.s_color, glm::vec3(1.0f, 0.0f, 0.0f)));
     }
-    REQUIRE(approxEqual(data.vertices[0].position, glm::vec3(0.0f, 0.0f, 0.0f)));
-    REQUIRE(approxEqual(data.vertices[1].position, glm::vec3(1.0f, 0.0f, 0.0f)));
+    REQUIRE(approxEqual(data.s_vertices[0].s_position, glm::vec3(0.0f, 0.0f, 0.0f)));
+    REQUIRE(approxEqual(data.s_vertices[1].s_position, glm::vec3(1.0f, 0.0f, 0.0f)));
 
     // No normals in the OBJ, so a flat face normal is computed.
-    REQUIRE(approxEqual(data.vertices[0].normal, glm::vec3(0.0f, 0.0f, 1.0f)));
+    REQUIRE(approxEqual(data.s_vertices[0].s_normal, glm::vec3(0.0f, 0.0f, 1.0f)));
 
     std::remove(OBJ_PATH.c_str());
     std::remove(MTL_PATH.c_str());
@@ -65,8 +65,8 @@ TEST_CASE("ObjLoader fan-triangulates quads") {
     ObjLoader loader;
     MeshData data = loader.load(OBJ_PATH);
 
-    REQUIRE(data.vertices.size() == 4);
-    REQUIRE(data.indices.size() == 6);
+    REQUIRE(data.s_vertices.size() == 4);
+    REQUIRE(data.s_indices.size() == 6);
 
     std::remove(OBJ_PATH.c_str());
 }
@@ -83,8 +83,8 @@ TEST_CASE("ObjLoader de-duplicates shared vertices") {
     ObjLoader loader;
     MeshData data = loader.load(OBJ_PATH);
 
-    REQUIRE(data.vertices.size() == 4);
-    REQUIRE(data.indices.size() == 6);
+    REQUIRE(data.s_vertices.size() == 4);
+    REQUIRE(data.s_indices.size() == 6);
 
     std::remove(OBJ_PATH.c_str());
 }
@@ -99,9 +99,9 @@ TEST_CASE("ObjLoader uses white when no material is set") {
     ObjLoader loader;
     MeshData data = loader.load(OBJ_PATH);
 
-    REQUIRE(data.vertices.size() == 3);
-    for (const Vertex& v : data.vertices) {
-        REQUIRE(approxEqual(v.color, glm::vec3(1.0f)));
+    REQUIRE(data.s_vertices.size() == 3);
+    for (const Vertex& v : data.s_vertices) {
+        REQUIRE(approxEqual(v.s_color, glm::vec3(1.0f)));
     }
 
     std::remove(OBJ_PATH.c_str());
@@ -117,11 +117,11 @@ TEST_CASE("ObjLoader supports negative (relative) indices") {
     ObjLoader loader;
     MeshData data = loader.load(OBJ_PATH);
 
-    REQUIRE(data.vertices.size() == 3);
-    REQUIRE(data.indices.size() == 3);
-    REQUIRE(data.indices[0] == 0);
-    REQUIRE(data.indices[1] == 1);
-    REQUIRE(data.indices[2] == 2);
+    REQUIRE(data.s_vertices.size() == 3);
+    REQUIRE(data.s_indices.size() == 3);
+    REQUIRE(data.s_indices[0] == 0);
+    REQUIRE(data.s_indices[1] == 1);
+    REQUIRE(data.s_indices[2] == 2);
 
     std::remove(OBJ_PATH.c_str());
 }
@@ -141,9 +141,9 @@ TEST_CASE("ObjLoader accepts an explicit MTL path") {
     ObjLoader loader;
     MeshData data = loader.load(OBJ_PATH, MTL_PATH);
 
-    REQUIRE(data.vertices.size() == 3);
-    for (const Vertex& v : data.vertices) {
-        REQUIRE(approxEqual(v.color, glm::vec3(0.0f, 0.0f, 1.0f)));
+    REQUIRE(data.s_vertices.size() == 3);
+    for (const Vertex& v : data.s_vertices) {
+        REQUIRE(approxEqual(v.s_color, glm::vec3(0.0f, 0.0f, 1.0f)));
     }
 
     std::remove(OBJ_PATH.c_str());
@@ -154,6 +154,6 @@ TEST_CASE("ObjLoader returns empty data for a missing file") {
     ObjLoader loader;
     MeshData data = loader.load("does_not_exist.obj");
 
-    REQUIRE(data.vertices.empty());
-    REQUIRE(data.indices.empty());
+    REQUIRE(data.s_vertices.empty());
+    REQUIRE(data.s_indices.empty());
 }

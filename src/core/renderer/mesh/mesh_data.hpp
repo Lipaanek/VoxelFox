@@ -7,6 +7,6 @@
 // Pure CPU mesh data
 // decoupled from any OpenGL resources
 struct MeshData {
-    std::vector<Vertex> vertices;
-    std::vector<GLuint> indices;
+    std::vector<Vertex> s_vertices;
+    std::vector<GLuint> s_indices;
 };

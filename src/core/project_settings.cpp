@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <any>
+#include <format>
 
+#include "readable_files/project_file_handler.hpp"
 #include "util/util.hpp"
 
 static SettingsDescriptor* getDescriptor(const std::string& registryName) {
@@ -75,7 +77,7 @@ namespace ProjectSettings {
             projectRuntimeRegistry.push_back(_descriptor);
             descriptor = &projectRuntimeRegistry.back();
         }
-        else if (typeid(descriptor->s_value.value) != typeid(_descriptor.s_value.value)) {
+        else if (descriptor->s_value.value.index() != _descriptor.s_value.value.index()) {
             Util::Log::warning("Type mismatch when setting: " + registryName);
             return;
         }
@@ -86,5 +88,36 @@ namespace ProjectSettings {
         engineBus.emit(descriptor->s_registryName, SettingsChangedEvent(descriptor->s_registryName));
         engineBus.emit("p_prefix.settings.changed." + ProjectSettings::getPrefix(descriptor->s_registryName),
             PrefixGroupSettingsChangedEvent(descriptor->s_registryName));
+    }
+
+    void loadProjectSettings(const std::filesystem::path& filepath) {
+        ProjectFileHandler handler { ProjectFile { .file = Util::File(filepath) } };
+        handler.load();
+
+        const ProjectFileEnvironment environment = handler.getEnv();
+        for (SettingsDescriptor* setting : getByPrefix("prs/")) {
+            const auto section = environment.find(setting->s_sectionName);
+            if (section == environment.end()) {
+                continue;
+            }
+
+            const auto value = section->second.find(setting->s_displayName);
+            if (value == section->second.end()) {
+                continue;
+            }
+
+            if (value->second.value.index() != setting->s_value.value.index()) {
+                Util::Log::warning(std::format(
+                    "Project setting \"{}\" in [{}] has a different type than its default; keeping the default",
+                    setting->s_displayName,
+                    setting->s_sectionName
+                ));
+                continue;
+            }
+
+            SettingsDescriptor updated = *setting;
+            updated.s_value = value->second;
+            set(setting->s_registryName, updated);
+        }
     }
 }

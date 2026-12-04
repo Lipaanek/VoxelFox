@@ -17,6 +17,7 @@ private:
     std::vector<std::unique_ptr<LuaScript> > m_editorScripts;
     ProjectFileHandler m_projectFileHandler { ProjectFile { .file = Util::File("project.vfp") } } ;
     std::filesystem::path m_activeProjectPath;
+    std::filesystem::path m_activeProjectRoot;
 
     std::unordered_map<std::string, std::vector<SettingsDescriptor*>> m_projectSettingsGroups {};
     std::unordered_map<std::string, std::vector<SettingsDescriptor*>> m_engineSettingsGroups {};

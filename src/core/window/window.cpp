@@ -19,6 +19,8 @@ Window::Window(const WindowSettings &settings)
     });
 
     GLFWmonitor* monitor = nullptr;
+    int borderlessX = 0;
+    int borderlessY = 0;
     if (settings.displayMode == WindowDisplayMode::Fullscreen) {
         monitor = glfwGetPrimaryMonitor();
         const GLFWvidmode* mode = monitor == nullptr ? nullptr : glfwGetVideoMode(monitor);
@@ -31,6 +33,19 @@ Window::Window(const WindowSettings &settings)
 
         glfwWindowHint(GLFW_REFRESH_RATE, mode->refreshRate);
     }
+    else if (settings.displayMode == WindowDisplayMode::Borderless) {
+        GLFWmonitor* primaryMonitor = glfwGetPrimaryMonitor();
+        const GLFWvidmode* mode = primaryMonitor == nullptr ? nullptr : glfwGetVideoMode(primaryMonitor);
+        if (mode == nullptr) {
+            glfwTerminate();
+            throw std::runtime_error("Could not determine the primary monitor's video mode");
+        }
+
+        m_width = mode->width;
+        m_height = mode->height;
+        glfwGetMonitorPos(primaryMonitor, &borderlessX, &borderlessY);
+        glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
+    }
     else if (settings.displayMode == WindowDisplayMode::Windowed) {
         if (settings.width <= 0 || settings.height <= 0) {
             glfwTerminate();
@@ -40,7 +55,7 @@ Window::Window(const WindowSettings &settings)
         m_height = settings.height;
     }
 
-    glfwWindowHint(GLFW_SAMPLES, EngineSettings::get<int>("eng/window.msaa").value_or(settings.msaaSamples));
+    glfwWindowHint(GLFW_SAMPLES, settings.msaaSamples);
     glfwWindowHint(
         GLFW_MAXIMIZED,
         settings.displayMode == WindowDisplayMode::Maximized ? GLFW_TRUE : GLFW_FALSE
@@ -57,6 +72,9 @@ Window::Window(const WindowSettings &settings)
 
     if (settings.displayMode == WindowDisplayMode::Maximized) {
         glfwMaximizeWindow(this->m_handle);
+    }
+    else if (settings.displayMode == WindowDisplayMode::Borderless) {
+        glfwSetWindowPos(this->m_handle, borderlessX, borderlessY);
     }
 
     if (!gladLoadGL())

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <utility>
@@ -100,6 +101,8 @@ namespace ProjectSettings {
     std::vector<SettingsDescriptor*> getByPrefix(const std::string& prefix);
 
     void set(const std::string& registryName, const SettingsDescriptor& _descriptor);
+
+    void loadProjectSettings(const std::filesystem::path& filepath);
 }
 
 struct SettingsRegistrar {
@@ -139,6 +142,10 @@ struct SettingsRegistrar {
 
 PROJECT_SETTINGS("prs/window.width", "Graphics", "Window Width",
     SettingsFlags::None, 1920
+);
+
+PROJECT_SETTINGS("prs/window.height", "Graphics", "Window Height",
+    SettingsFlags::None, 1080
 );
 
 PROJECT_SETTINGS("prs/editor.description", "Editor", "Description",

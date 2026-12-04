@@ -61,7 +61,7 @@ namespace {
         return quoted;
     }
 
-    void launchPlaytest(const std::filesystem::path &projectPath) {
+    void launchPlaytest(const std::filesystem::path& projectRoot) {
         std::vector<wchar_t> executableBuffer(32768);
         const DWORD executableLength = GetModuleFileNameW(
             nullptr,
@@ -82,11 +82,11 @@ namespace {
         const std::filesystem::path executablePath(
             std::wstring(executableBuffer.data(), executableLength)
         );
-        const std::filesystem::path absoluteProjectPath =
-                std::filesystem::absolute(projectPath).lexically_normal();
+        const std::filesystem::path absoluteProjectRoot = std::filesystem::absolute(projectRoot).lexically_normal();
+
         std::wstring commandLine = quoteWindowsArgument(executablePath.native());
         commandLine += L" --playback --project ";
-        commandLine += quoteWindowsArgument(absoluteProjectPath.native());
+        commandLine += quoteWindowsArgument(absoluteProjectRoot.native());
 
         STARTUPINFOW startupInfo{};
         startupInfo.cb = static_cast<DWORD>(sizeof(startupInfo));
@@ -562,16 +562,17 @@ void Editor::renderProjectHub() {
 }
 
 void Editor::loadProject(const std::string &filePath) {
-    const std::filesystem::path projectFilePath =
-        std::filesystem::absolute(filePath).lexically_normal();
+    const std::filesystem::path projectFilePath = std::filesystem::absolute(filePath).lexically_normal();
     ProjectFileHandler loaded{ProjectFile{.file = Util::File(projectFilePath)}};
     loaded.load();
 
-    ResourceDirectories::getRawFolder(projectFilePath.parent_path());
+    const std::filesystem::path projectRoot = projectFilePath.parent_path();
+    ResourceDirectories::getRawFolder(projectRoot);
     applyProjectSettings(loaded.getEnv());
 
     this->m_projectFileHandler = std::move(loaded);
     this->m_activeProjectPath = projectFilePath;
+    this->m_activeProjectRoot = projectRoot;
     initializeProjectSettings();
 
     Util::Log::log(std::format("Loaded project: {}", this->m_activeProjectPath.string()));
@@ -614,7 +615,7 @@ void Editor::renderEditorUI() {
 
                 if (saved) {
                     try {
-                        launchPlaytest(this->m_activeProjectPath);
+                        launchPlaytest(this->m_activeProjectRoot);
                     } catch (const std::exception &error) {
                         reportPlaytestError(error);
                     }
@@ -689,6 +690,7 @@ void Editor::createProject(const std::filesystem::path &parentFolder, const std:
 
     ResourceDirectories::getRawFolder(projectFolder);
     this->m_activeProjectPath = directory.file("project.vfp").path();
+    this->m_activeProjectRoot = projectFolder;
     saveProject();
     initializeProjectSettings();
 }

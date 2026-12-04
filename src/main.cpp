@@ -37,7 +37,7 @@ namespace {
             }
             else if (argument == "--project") {
                 if (options.projectPath.has_value() || i + 1 >= argc) {
-                    throw std::invalid_argument("--project requires exactly one project file path");
+                    throw std::invalid_argument("--project requires exactly one project root path");
                 }
                 options.projectPath = std::filesystem::path(argv[++i]);
             }
@@ -61,7 +61,7 @@ int main(const int argc, char* argv[]) {
     }
     catch (const std::exception& error) {
         Util::Log::error(std::format(
-            "{}\n Usage: voxelfox.exe [--editor|--playback|--export] [--project <project.vfp>]",
+            "{}\n Usage: voxelfox.exe [--editor|--playback|--export] [--project <project-root>]",
             error.what()
         ));
         return 1;
@@ -72,6 +72,15 @@ int main(const int argc, char* argv[]) {
 
     EngineSettings::loadEngineSettings(Util::getAPPDATADir() / "editor.cfg");
 
+    if (options.projectPath.has_value()) {
+        Util::Log::log(std::format("Project root path: {}", options.projectPath.value().string()));
+    }
+
+    if (options.mode != "--editor" && options.projectPath.has_value()) {
+        ProjectSettings::loadProjectSettings(options.projectPath.value() / "project.vfp");
+    }
+
+    // Default editor settings
     WindowSettings settings {
         .width = 1920,
         .height = 1080,
@@ -80,6 +89,25 @@ int main(const int argc, char* argv[]) {
         .displayMode = WindowDisplayMode::Maximized,
         .msaaSamples = 0,
     };
+
+    settings.msaaSamples = EngineSettings::get<int>("eng/window.msaa").value_or(settings.msaaSamples);
+
+    if (options.mode != "--editor" && options.projectPath.has_value()) {
+        settings.width = ProjectSettings::get<int>("prs/window.width").value_or(settings.width);
+        settings.height = ProjectSettings::get<int>("prs/window.height").value_or(settings.height);
+        settings.msaaSamples = ProjectSettings::get<int>("prs/window.msaa").value_or(settings.msaaSamples);
+
+        const auto windowMode = ProjectSettings::get<std::string>("prs/window.mode");
+        if (windowMode == "Windowed") {
+            settings.displayMode = WindowDisplayMode::Windowed;
+        }
+        else if (windowMode == "Fullscreen") {
+            settings.displayMode = WindowDisplayMode::Fullscreen;
+        }
+        else if (windowMode == "Borderless") {
+            settings.displayMode = WindowDisplayMode::Borderless;
+        }
+    }
 
     Window window(settings);
 

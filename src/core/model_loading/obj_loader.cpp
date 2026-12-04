@@ -211,17 +211,17 @@ MeshData ObjLoader::load(const std::string& filePath, const std::string& mtlPath
                     auto key = VertexKey{ posIdx, uvIdx.value_or(-1), normIdx.value_or(-1) };
                     auto it = vertexLookup.find(key);
                     if (it != vertexLookup.end()) {
-                        data.indices.push_back(it->second);
+                        data.s_indices.push_back(it->second);
                         continue;
                     }
 
                     glm::vec2 uv = uvIdx ? texCoords[*uvIdx] : glm::vec2(0.0f);
                     glm::vec3 normal = normIdx ? normals[*normIdx] : flatNormal;
 
-                    GLuint newIndex = static_cast<GLuint>(data.vertices.size());
-                    data.vertices.emplace_back(positions[posIdx], normal, uv, currentColor);
+                    GLuint newIndex = static_cast<GLuint>(data.s_vertices.size());
+                    data.s_vertices.emplace_back(positions[posIdx], normal, uv, currentColor);
                     vertexLookup[key] = newIndex;
-                    data.indices.push_back(newIndex);
+                    data.s_indices.push_back(newIndex);
                 }
             }
         }

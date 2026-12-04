@@ -12,7 +12,7 @@ ProjectFileEnvironment ProjectFileHandler::getEnv() const {
     return m_projectFile.environment;
 }
 
-void ProjectFileHandler::load() {
+void ProjectFileHandler::load() const {
     const Document document =
         VoxelFoxFileHandler::readFile(m_projectFile.file);
 

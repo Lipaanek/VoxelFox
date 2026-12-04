@@ -7,17 +7,17 @@
 #include <filesystem>
 
 bool MeshResource::setup(const MeshData& data) {
-    if (data.vertices.empty() || data.indices.empty()) {
+    if (data.s_vertices.empty() || data.s_indices.empty()) {
         Util::Log::error("Cannot initialize Mesh Resource without vertices or indices");
         return false;
     }
 
     this->m_vao.bind();
-    this->m_vbo.upload(data.vertices.data(), static_cast<GLsizei>(data.vertices.size() * sizeof(Vertex)));
-    this->m_ebo.upload(data.indices.data(), static_cast<GLsizei>(data.indices.size() * sizeof(GLuint)));
+    this->m_vbo.upload(data.s_vertices.data(), static_cast<GLsizei>(data.s_vertices.size() * sizeof(Vertex)));
+    this->m_ebo.upload(data.s_indices.data(), static_cast<GLsizei>(data.s_indices.size() * sizeof(GLuint)));
 
     this->m_layout3D.upload();
-    this->m_indexCount = static_cast<GLsizei>(data.indices.size());
+    this->m_indexCount = static_cast<GLsizei>(data.s_indices.size());
     return true;
 }
 

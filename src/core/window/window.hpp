@@ -11,7 +11,8 @@ enum class VSync {
 enum class WindowDisplayMode {
     Windowed,
     Maximized,
-    Fullscreen
+    Fullscreen,
+    Borderless
 };
 
 class Window;

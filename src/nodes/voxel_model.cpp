@@ -77,8 +77,8 @@ void VoxelModel::voxelize(const MeshData &mesh) {
     Voxelizer voxelizer;
     const std::vector<GPUVoxel> gpuVoxels = voxelizer.voxelize(mesh, this->m_gridSize);
 
-    glm::vec3 minCorner = mesh.vertices[0].s_position;
-    for (const auto& vertex : mesh.vertices) {
+    glm::vec3 minCorner = mesh.s_vertices[0].s_position;
+    for (const auto& vertex : mesh.s_vertices) {
         minCorner = glm::min(minCorner, vertex.s_position);
     }
 
@@ -118,8 +118,8 @@ void VoxelModel::addVoxel(const glm::vec3 worldPos, const glm::vec3 color) {
 MeshData VoxelModel::buildMeshData() const {
     MeshData data;
 
-    data.vertices.reserve(kVertexCount * static_cast<size_t>(m_voxelPositions.size()));
-    data.indices.reserve(6 * static_cast<size_t>(m_voxelPositions.size()));
+    data.s_vertices.reserve(kVertexCount * static_cast<size_t>(m_voxelPositions.size()));
+    data.s_indices.reserve(6 * static_cast<size_t>(m_voxelPositions.size()));
 
     std::array<bool, kFaces> visibleFaces{};
 
@@ -146,7 +146,7 @@ MeshData VoxelModel::buildMeshData() const {
 
             for (int v = 0; v < kVerticesPerFace; ++v) {
                 glm::vec3 worldPos = worldCenter + kCubeCorners[face][v] * m_gridSize;
-                data.vertices.emplace_back(
+                data.s_vertices.emplace_back(
                     worldPos,
                     kCubeNormals[face],
                     kUvData[v],
@@ -154,12 +154,12 @@ MeshData VoxelModel::buildMeshData() const {
                 );
             }
 
-            data.indices.push_back(static_cast<GLuint>(vertexOffset + 0));
-            data.indices.push_back(static_cast<GLuint>(vertexOffset + 1));
-            data.indices.push_back(static_cast<GLuint>(vertexOffset + 2));
-            data.indices.push_back(static_cast<GLuint>(vertexOffset + 2));
-            data.indices.push_back(static_cast<GLuint>(vertexOffset + 3));
-            data.indices.push_back(static_cast<GLuint>(vertexOffset + 0));
+            data.s_indices.push_back(static_cast<GLuint>(vertexOffset + 0));
+            data.s_indices.push_back(static_cast<GLuint>(vertexOffset + 1));
+            data.s_indices.push_back(static_cast<GLuint>(vertexOffset + 2));
+            data.s_indices.push_back(static_cast<GLuint>(vertexOffset + 2));
+            data.s_indices.push_back(static_cast<GLuint>(vertexOffset + 3));
+            data.s_indices.push_back(static_cast<GLuint>(vertexOffset + 0));
 
             vertexOffset += kVerticesPerFace;
         }

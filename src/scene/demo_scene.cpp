@@ -19,7 +19,7 @@ std::unique_ptr<Scene> createDemoScene() {
         R"(C:\Users\lipov\Downloads\Studanka2\Studanka2.mtl)"
     );
 
-    if (wellMeshData.vertices.empty() || wellMeshData.indices.empty()) {
+    if (wellMeshData.s_vertices.empty() || wellMeshData.s_indices.empty()) {
         Util::Log::error("Failed to load demo mesh");
         return {};
     }

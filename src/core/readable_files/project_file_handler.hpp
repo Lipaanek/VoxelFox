@@ -8,7 +8,7 @@ private:
     // Retrieving value from env is easy:
     //
     // auto& value = environment["application"]["project_name"];
-    ProjectFile m_projectFile;
+    mutable ProjectFile m_projectFile;
 
     void buildProjectFile() const;
 
@@ -17,7 +17,7 @@ public:
 
     explicit ProjectFileHandler(ProjectFile projectFile);
 
-    void load();
+    void load() const;
     void load(const std::filesystem::path& filePath);
     void save() const;
 

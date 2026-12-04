@@ -48,14 +48,14 @@ ShaderProgram& computeProgram() {
 } // namespace
 
 std::vector<GPUVoxel> Voxelizer::voxelize(const MeshData& mesh, float gridSize) {
-    if (mesh.vertices.empty() || mesh.indices.size() < 3) {
+    if (mesh.s_vertices.empty() || mesh.s_indices.size() < 3) {
         Util::Log::error("Voxelizer: mesh has no vertices or triangles");
         return {};
     }
 
-    glm::vec3 minCorner = mesh.vertices[0].s_position;
-    glm::vec3 maxCorner = mesh.vertices[0].s_position;
-    for (const auto& vertex : mesh.vertices) {
+    glm::vec3 minCorner = mesh.s_vertices[0].s_position;
+    glm::vec3 maxCorner = mesh.s_vertices[0].s_position;
+    for (const auto& vertex : mesh.s_vertices) {
         minCorner = glm::min(minCorner, vertex.s_position);
         maxCorner = glm::max(maxCorner, vertex.s_position);
     }
@@ -75,11 +75,11 @@ std::vector<GPUVoxel> Voxelizer::voxelize(const MeshData& mesh, float gridSize) 
             + " cells), clamped to " + std::to_string(kMaxCellCount));
 
     std::vector<TriData> tris;
-    tris.reserve(mesh.indices.size() / 3);
-    for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
-        const Vertex& a = mesh.vertices[mesh.indices[i]];
-        const Vertex& b = mesh.vertices[mesh.indices[i + 1]];
-        const Vertex& c = mesh.vertices[mesh.indices[i + 2]];
+    tris.reserve(mesh.s_indices.size() / 3);
+    for (size_t i = 0; i + 2 < mesh.s_indices.size(); i += 3) {
+        const Vertex& a = mesh.s_vertices[mesh.s_indices[i]];
+        const Vertex& b = mesh.s_vertices[mesh.s_indices[i + 1]];
+        const Vertex& c = mesh.s_vertices[mesh.s_indices[i + 2]];
         tris.push_back({glm::vec4(a.s_position, 1.0f),
                         glm::vec4(b.s_position, 1.0f),
                         glm::vec4(c.s_position, 1.0f),
