@@ -33,6 +33,8 @@ private:
         bool root
     );
 
+    void setupStyle();
+
 public:
     explicit UIRenderer(const Window& window);
     ~UIRenderer();
@@ -44,6 +46,6 @@ public:
 
     UICaptureState begin();
     void renderRuntimeUI(std::vector<UIElement>& elements, UIRenderMode mode);
-    void renderEditorDockspace() const;
+    void renderEditorDockSpace(unsigned int dockSpaceId) const;
     UICaptureState end();
 };

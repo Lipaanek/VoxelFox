@@ -644,7 +644,32 @@ void Editor::renderEditorUI() {
         ImGui::EndMainMenuBar();
     }
 
-    this->m_uiRenderer.renderEditorDockspace();
+    const auto dockSpaceId = ImGui::GetID("Engine DockSpace");
+    const auto* viewport = ImGui::GetMainViewport();
+
+    if (ImGui::DockBuilderGetNode(dockSpaceId) == nullptr) {
+        ImGui::DockBuilderAddNode(dockSpaceId, ImGuiDockNodeFlags_DockSpace);
+        ImGui::DockBuilderSetNodeSize(dockSpaceId, viewport->Size);
+
+        ImGuiID dockIdLeft = 0;
+        ImGuiID dockIdMain = dockSpaceId;
+        ImGui::DockBuilderSplitNode(dockIdMain, ImGuiDir_Left, 0.20f, &dockIdLeft, &dockIdMain);
+        ImGuiID dockIdLeftTop = 0;
+        ImGuiID dockIdLeftBottom = 0;
+        ImGui::DockBuilderSplitNode(dockIdLeft, ImGuiDir_Up, 0.50f, &dockIdLeftTop, &dockIdLeftBottom);
+        ImGui::DockBuilderDockWindow("Game", dockIdMain);
+        ImGui::DockBuilderDockWindow("Scene", dockIdLeftTop);
+        ImGui::DockBuilderDockWindow("Files", dockIdLeftBottom);
+        ImGui::DockBuilderFinish(dockSpaceId);
+    }
+
+    this->m_uiRenderer.renderEditorDockSpace(dockSpaceId);
+
+    ImGui::Begin("Scene");
+    ImGui::End();
+
+    ImGui::Begin("Files");
+    ImGui::End();
 }
 
 void Editor::saveProject() {
