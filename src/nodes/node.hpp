@@ -40,7 +40,11 @@ public:
 
     void addChild(std::unique_ptr<Node> child);
     void removeChild(const Node* child);
-    
+
+    bool hasChildren() {
+        return !this->m_children.empty();
+    }
+
     LoadScriptResult setScript(const char* path, const std::vector<std::string>& flags);
 
     [[nodiscard]] Node* getChild(const std::string& childName) const;

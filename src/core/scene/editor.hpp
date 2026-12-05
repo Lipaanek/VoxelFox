@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/file_system/project_file_handler.hpp"
+#include "nodes/node.hpp"
 
 class LuaScript;
 
@@ -32,6 +33,9 @@ private:
 
     void createProject(const std::filesystem::path& parentFolder, const std::string& projectName);
     void renderProjectHub();
+    void renderSceneView();
+
+    Node* m_selectedNode = nullptr;
 
 public:
     Editor(

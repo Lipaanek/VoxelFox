@@ -283,6 +283,46 @@ namespace {
             setting->s_value = valueIt->second;
         }
     }
+
+    void renderSceneTreeMember(Node* node, Node*& selectedNode, const bool defaultOpen = false) {
+        if (!node)
+            return;
+
+        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
+
+        if (!node->hasChildren()) {
+            flags |= ImGuiTreeNodeFlags_Leaf;
+        }
+
+        if (defaultOpen) {
+            flags |= ImGuiTreeNodeFlags_DefaultOpen;
+        }
+
+        if (node == selectedNode) {
+            flags |= ImGuiTreeNodeFlags_Selected;
+        }
+
+        ImGui::PushID(node);
+        const bool opened = ImGui::TreeNodeEx(
+            node->getName().c_str(),
+            flags
+        );
+
+        if (ImGui::IsItemClicked()) {
+            selectedNode = node;
+        }
+
+        if (opened) {
+            if (node->hasChildren()) {
+                for (const auto& child : node->getChildren()) {
+                    renderSceneTreeMember(child.get(), selectedNode);
+                }
+            }
+
+            ImGui::TreePop();
+        }
+        ImGui::PopID();
+    }
 }
 
 Editor::Editor(
@@ -354,6 +394,16 @@ void Editor::initializeEngineSettings() {
     for (auto *setting: EngineSettings::getByPrefix("eng/")) {
         this->m_engineSettingsGroups[setting->s_sectionName].push_back(setting);
     }
+}
+
+void Editor::renderSceneView() {
+    Scene* scene = m_sceneManager.getCurrentScene();
+    if (!scene || !scene->getRoot()) {
+        ImGui::TextDisabled("No scene loaded");
+        return;
+    }
+
+    renderSceneTreeMember(scene->getRoot(), m_selectedNode, true);
 }
 
 void Editor::renderProjectSettingsWindow() {
@@ -665,7 +715,9 @@ void Editor::renderUi() {
 
     this->m_uiRenderer.renderEditorDockSpace(dockSpaceId);
 
-    ImGui::Begin("Scene");
+    if (ImGui::Begin("Scene")) {
+        renderSceneView();
+    }
     ImGui::End();
 
     ImGui::Begin("Files");
