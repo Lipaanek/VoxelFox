@@ -25,6 +25,11 @@
 #include "core/scripting/lua_script.hpp"
 #include "core/util/util.hpp"
 
+// Boilerplate imports
+#define _CRT_SECURE_NO_WARNINGS
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
 namespace {
     void reportSaveError(const std::exception &error) {
         Util::Log::error(std::format("Failed to save project: {}", error.what()));
@@ -284,11 +289,84 @@ namespace {
         }
     }
 
-    void renderSceneTreeMember(Node* node, Node*& selectedNode, const bool defaultOpen = false) {
+    bool loadTextureFromMemory(const void* data, size_t data_size, GLuint* out_texture, int* out_width, int* out_height)
+    {
+        // Load from file
+        int image_width = 0;
+        int image_height = 0;
+        unsigned char* image_data = stbi_load_from_memory(static_cast<const unsigned char *>(data), static_cast<int>(data_size), &image_width, &image_height, nullptr, 4);
+        if (image_data == nullptr)
+            return false;
+
+        // Create a OpenGL texture identifier
+        GLuint image_texture;
+        glGenTextures(1, &image_texture);
+        glBindTexture(GL_TEXTURE_2D, image_texture);
+
+        // Setup filtering parameters for display
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+        // Upload pixels into texture
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image_width, image_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, image_data);
+        stbi_image_free(image_data);
+
+        *out_texture = image_texture;
+        *out_width = image_width;
+        *out_height = image_height;
+
+        return true;
+    }
+
+    // NEEDS REMAKE AND PROPER ABSTRACTION IN CORE
+    // THIS IS JUST BOILERPLATE
+    bool loadTextureFromFile(const char* file_name, GLuint* out_texture, int* out_width, int* out_height)
+    {
+        FILE* f = fopen(file_name, "rb");
+        if (f == nullptr)
+            return false;
+        fseek(f, 0, SEEK_END);
+        const auto file_size = static_cast<size_t>(ftell(f));
+        if (file_size == -1)
+            return false;
+        fseek(f, 0, SEEK_SET);
+        void* file_data = IM_ALLOC(file_size);
+        fread(file_data, 1, file_size, f);
+        fclose(f);
+        const bool ret = loadTextureFromMemory(file_data, file_size, out_texture, out_width, out_height);
+        IM_FREE(file_data);
+        return ret;
+    }
+
+    GLuint getSceneTreeNodeTexture() {
+        static const GLuint texture = [] {
+            int imageWidth = 0;
+            int imageHeight = 0;
+            GLuint imageTexture = 0;
+            const bool loaded = loadTextureFromFile(
+                "assets/icons/node3d.png",
+                &imageTexture,
+                &imageWidth,
+                &imageHeight
+            );
+            IM_ASSERT(loaded);
+            return imageTexture;
+        }();
+
+        return texture;
+    }
+
+    void renderSceneTreeMember(
+        Node* node,
+        Node*& selectedNode,
+        const GLuint iconTexture,
+        const bool defaultOpen = false
+    ) {
         if (!node)
             return;
 
-        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
+        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow;
 
         if (!node->hasChildren()) {
             flags |= ImGuiTreeNodeFlags_Leaf;
@@ -298,24 +376,30 @@ namespace {
             flags |= ImGuiTreeNodeFlags_DefaultOpen;
         }
 
-        if (node == selectedNode) {
-            flags |= ImGuiTreeNodeFlags_Selected;
-        }
-
         ImGui::PushID(node);
         const bool opened = ImGui::TreeNodeEx(
-            node->getName().c_str(),
+            "##tree",
             flags
         );
 
+        ImGui::SameLine();
+        ImGui::Image(iconTexture, ImVec2(16, 16));
         if (ImGui::IsItemClicked()) {
+            selectedNode = node;
+        }
+        ImGui::SameLine();
+        if (ImGui::Selectable(
+            node->getName().c_str(),
+            node == selectedNode,
+            ImGuiSelectableFlags_SpanAvailWidth
+        )) {
             selectedNode = node;
         }
 
         if (opened) {
             if (node->hasChildren()) {
                 for (const auto& child : node->getChildren()) {
-                    renderSceneTreeMember(child.get(), selectedNode);
+                    renderSceneTreeMember(child.get(), selectedNode, iconTexture);
                 }
             }
 
@@ -323,6 +407,8 @@ namespace {
         }
         ImGui::PopID();
     }
+
+
 }
 
 Editor::Editor(
@@ -397,13 +483,18 @@ void Editor::initializeEngineSettings() {
 }
 
 void Editor::renderSceneView() {
-    Scene* scene = m_sceneManager.getCurrentScene();
+    const Scene* scene = m_sceneManager.getCurrentScene();
     if (!scene || !scene->getRoot()) {
         ImGui::TextDisabled("No scene loaded");
         return;
     }
 
-    renderSceneTreeMember(scene->getRoot(), m_selectedNode, true);
+    renderSceneTreeMember(
+        scene->getRoot(),
+        m_selectedNode,
+        getSceneTreeNodeTexture(),
+        true
+    );
 }
 
 void Editor::renderProjectSettingsWindow() {
