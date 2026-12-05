@@ -2,7 +2,7 @@
 
 #include "../../model_loading/obj_loader.hpp"
 #include "../../util/util.hpp"
-#include "core/readable_files/voxelfox_file_handler.hpp"
+#include "core/file_system/voxelfox_file_handler.hpp"
 
 #include <filesystem>
 

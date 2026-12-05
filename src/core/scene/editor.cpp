@@ -1,6 +1,6 @@
 #include "editor.hpp"
 
-#include "core/readable_files/project_file_handler.hpp"
+#include "core/file_system/project_file_handler.hpp"
 
 #include <windows.h>
 
@@ -20,7 +20,7 @@
 #include "tinyfiledialogs.h"
 #include "core/engine_settings.hpp"
 #include "core/input/input_system.hpp"
-#include "core/readable_files/voxelfox_file_handler.hpp"
+#include "core/file_system/voxelfox_file_handler.hpp"
 #include "core/resources/resource_directories.hpp"
 #include "core/scripting/lua_script.hpp"
 #include "core/util/util.hpp"

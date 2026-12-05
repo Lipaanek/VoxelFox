@@ -57,7 +57,6 @@ SRCS = \
 	src/core/renderer/vertex_array.cpp \
 	src/core/resources/resource_manager.cpp \
 	src/core/resources/resource_directories.cpp \
-	src/core/resources/resource_file_handler.cpp \
 	src/core/resources/resource_types/mesh_resource.cpp \
 	src/core/renderer/mesh/mesh_renderer.cpp \
     src/core/renderer/frame_data_collector.cpp \
@@ -90,9 +89,9 @@ SRCS = \
 	src/core/gui/ui_builder.cpp \
 	src/core/gui/ui_layout.cpp \
 	src/core/gui/ui_renderer.cpp \
-	src/core/readable_files/project_file_handler.cpp \
-	src/core/readable_files/voxelfox_file_handler.cpp \
-	src/core/readable_files/scene_file_handler.cpp \
+	src/core/file_system/project_file_handler.cpp \
+	src/core/file_system/voxelfox_file_handler.cpp \
+	src/core/file_system/scene_file_handler.cpp \
 
 OBJS = $(SRCS:src/%.cpp=$(OBJDIR)/%.o)
 
@@ -113,7 +112,6 @@ TEST_SRCS = \
 	tests/test_voxelfox_file_handler.cpp \
 	tests/test_resource_manager.cpp \
 	tests/test_resource_directories.cpp \
-	tests/test_resource_file_handler.cpp \
 	tests/test_scene_file_handler.cpp \
 
 

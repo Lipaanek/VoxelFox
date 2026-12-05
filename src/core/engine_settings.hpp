@@ -1,7 +1,7 @@
 #pragma once
 
 #include "project_settings.hpp"
-#include "readable_files/project_file_handler.hpp"
+#include "file_system/project_file_handler.hpp"
 
 inline std::vector<SettingsDescriptor> engineRuntimeRegistry {};
 

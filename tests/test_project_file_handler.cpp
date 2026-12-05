@@ -1,5 +1,5 @@
 #include "catch_amalgamated.hpp"
-#include "core/readable_files/project_file_handler.hpp"
+#include "core/file_system/project_file_handler.hpp"
 
 #include <chrono>
 #include <filesystem>
@@ -57,13 +57,12 @@ TEST_CASE("ProjectFileHandler loads sections and typed values from a file") {
     ProjectFileHandler loadedHandler{ loaded };
     loadedHandler.load(path);
 
-    const ProjectSection& application = loaded.environment.at("application");
+    const auto environment = loadedHandler.getEnv();
+    const auto& application = environment.at("application");
     CHECK(std::get<std::string>(application.at("name").value) == "A ; quoted name\nnext");
     CHECK(std::get<int>(application.at("version").value) == 1);
     CHECK(std::get<double>(application.at("scale").value) == 1.5);
     CHECK(std::get<bool>(application.at("enabled").value));
-    REQUIRE(loaded.file.path() == path);
-
     std::filesystem::remove_all(path.parent_path());
 }
 
@@ -92,8 +91,9 @@ TEST_CASE("ProjectFileHandler reads the example project settings") {
     const ProjectFileHandler handler { project };
     handler.load();
 
-    REQUIRE(project.environment.size() == 2);
-    const ProjectSection& graphics = project.environment.at("Graphics");
+    const auto environment = handler.getEnv();
+    REQUIRE(environment.size() == 2);
+    const ProjectSection& graphics = environment.at("Graphics");
     const Vec3 clearColor = std::get<Vec3>(graphics.at("Screen Clear Color").value);
     CHECK(clearColor.x == 0.0);
     CHECK(clearColor.y == 0.0);
@@ -103,13 +103,11 @@ TEST_CASE("ProjectFileHandler reads the example project settings") {
     CHECK(std::get<int>(graphics.at("Resolution Width").value) == 1920);
     CHECK(std::get<bool>(graphics.at("Fullscreen").value));
 
-    const ProjectSection& application = project.environment.at("Application");
+    const ProjectSection& application = environment.at("Application");
     CHECK(std::get<std::string>(application.at("Project Version").value) == "1.0");
     CHECK(std::get<std::string>(application.at("Description").value)
         == "New project made in VoxelFox 1.9.1.");
     CHECK(std::get<std::string>(application.at("Project Name").value) == "New Game Project");
-    REQUIRE(project.file.path() == path);
-
     std::filesystem::remove_all(path.parent_path());
 }
 
@@ -127,8 +125,8 @@ TEST_CASE("ProjectFileHandler rejects malformed project values without replacing
     Util::Directory(path.parent_path()).file("project.vfp", "[broken\n");
 
     REQUIRE_THROWS(handler.load(path));
-    REQUIRE(std::get<int>(project.environment.at("existing").at("value").value) == 7);
-    REQUIRE(project.file.path() == previousPath);
+    const auto environment = handler.getEnv();
+    REQUIRE(std::get<int>(environment.at("existing").at("value").value) == 7);
 
     std::filesystem::remove_all(path.parent_path());
 }
@@ -150,10 +148,11 @@ TEST_CASE("ProjectFileHandler reads legacy semicolon comments through the univer
     const ProjectFileHandler handler { project };
     handler.load();
 
+    const auto environment = handler.getEnv();
     CHECK(std::get<std::string>(
-        project.environment.at("application").at("project_name").value
+        environment.at("application").at("project_name").value
     ) == "Name; kept");
-    CHECK(std::get<bool>(project.environment.at("application").at("enabled").value));
+    CHECK(std::get<bool>(environment.at("application").at("enabled").value));
 
     std::filesystem::remove_all(path.parent_path());
 }

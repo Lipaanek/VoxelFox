@@ -1,5 +1,5 @@
 #include "catch_amalgamated.hpp"
-#include "core/readable_files/scene_file_handler.hpp"
+#include "core/file_system/scene_file_handler.hpp"
 
 #include <chrono>
 #include <filesystem>
@@ -30,18 +30,18 @@ TEST_CASE("SceneFileHandler reads nested arrays through the universal handler") 
 
     const SceneFile scene = SceneFileHandler { Util::File(path) }.read();
     REQUIRE(scene.size() == 1);
-    CHECK(scene[0].name == "node");
-    CHECK(std::get<std::string>(scene[0].properties.at("name").value) == "Root");
-    CHECK(std::get<bool>(scene[0].properties.at("visible").value));
+    CHECK(scene[0].s_name == "node");
+    CHECK(std::get<std::string>(scene[0].s_properties.at("name").value) == "Root");
+    CHECK(std::get<bool>(scene[0].s_properties.at("visible").value));
 
     const auto& position = std::get<SceneFileValue::Array>(
-        scene[0].properties.at("position").value
+        scene[0].s_properties.at("position").value
     );
     REQUIRE(position.size() == 3);
     CHECK(std::get<int>(position[1].value) == 2);
 
     const auto& matrix = std::get<SceneFileValue::Array>(
-        scene[0].properties.at("matrix").value
+        scene[0].s_properties.at("matrix").value
     );
     REQUIRE(matrix.size() == 2);
     const auto& firstRow = std::get<SceneFileValue::Array>(matrix[0].value);
@@ -56,10 +56,10 @@ TEST_CASE("SceneFileHandler writes and reads scene values") {
     const auto path = temporaryScenePath("voxelfox_scene_write_tests_");
 
     SceneSection node {
-        .name = "node",
-        .properties = {}
+        .s_name = "node",
+        .s_properties = {}
     };
-    node.properties.emplace(
+    node.s_properties.emplace(
         "matrix",
         SceneFileValue {
             .value = SceneFileValue::Array {
@@ -86,7 +86,7 @@ TEST_CASE("SceneFileHandler writes and reads scene values") {
     const SceneFile loaded = handler.read();
     REQUIRE(loaded.size() == 1);
     const auto& matrix = std::get<SceneFileValue::Array>(
-        loaded[0].properties.at("matrix").value
+        loaded[0].s_properties.at("matrix").value
     );
     REQUIRE(matrix.size() == 2);
     const auto& secondRow = std::get<SceneFileValue::Array>(matrix[1].value);

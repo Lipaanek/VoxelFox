@@ -4,7 +4,7 @@
 #include <any>
 #include <format>
 
-#include "readable_files/project_file_handler.hpp"
+#include "file_system/project_file_handler.hpp"
 #include "util/util.hpp"
 
 static SettingsDescriptor* getDescriptor(const std::string& registryName) {

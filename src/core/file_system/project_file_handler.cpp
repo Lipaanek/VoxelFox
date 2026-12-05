@@ -2,7 +2,7 @@
 
 #include <utility>
 
-#include "core/readable_files/voxelfox_file_handler.hpp"
+#include "core/file_system/voxelfox_file_handler.hpp"
 
 ProjectFileHandler::ProjectFileHandler(ProjectFile projectFile)
     : m_projectFile(std::move(projectFile)) {
@@ -46,6 +46,7 @@ void ProjectFileHandler::load(const std::filesystem::path& filePath) {
     };
     ProjectFileHandler pendingHandler { pendingProject };
     pendingHandler.load();
+    pendingProject.environment = pendingHandler.getEnv();
     m_projectFile = std::move(pendingProject);
 }
 

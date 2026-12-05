@@ -1,5 +1,5 @@
 #include "catch_amalgamated.hpp"
-#include "core/readable_files/voxelfox_file_handler.hpp"
+#include "core/file_system/voxelfox_file_handler.hpp"
 
 #include <chrono>
 #include <filesystem>

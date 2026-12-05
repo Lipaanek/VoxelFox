@@ -7,7 +7,7 @@
 #include <vector>
 #include <cstdint>
 
-#include "readable_files/voxelfox_file_handler.hpp"
+#include "file_system/voxelfox_file_handler.hpp"
 #include "util/event_bus.hpp"
 
 enum class SettingsFlags : uint32_t {

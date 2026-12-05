@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "core/readable_files/project_file_handler.hpp"
+#include "core/file_system/project_file_handler.hpp"
 
 class LuaScript;
 
