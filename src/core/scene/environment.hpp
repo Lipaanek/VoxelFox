@@ -55,5 +55,5 @@ public:
     void setScene(std::unique_ptr<Scene> scene) const;
 
 protected:
-    virtual void renderEditorUI();
+    virtual void renderUi();
 };

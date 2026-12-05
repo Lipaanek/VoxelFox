@@ -41,14 +41,12 @@ public:
     [[nodiscard]] const std::vector<UIElement>& getUIElements() const;
 
     virtual void update(const float dt) {
-        this->onUpdate(dt);
         this->m_lua_.runUpdate(dt);
     }
 
-    void ready() {
+    void ready() const {
         Util::Log::log("Scene ready");
 
-        this->onReady();
         this->m_lua_.runReady();
     }
 
@@ -67,8 +65,4 @@ public:
     const Lighting& getLighting() const {
         return this->m_lighting;
     }
-
-protected:
-    virtual void onReady() {}
-    virtual void onUpdate(float dt) {}
 };

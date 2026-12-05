@@ -40,7 +40,7 @@ void Environment::update(const float dt) {
 void Environment::render() {
     m_sceneManager.render();
     if (m_uiRenderMode == UIRenderMode::Editor)
-        renderEditorUI();
+        renderUi();
 
     if (Scene* scene = m_sceneManager.getCurrentScene())
         m_uiRenderer.renderRuntimeUI(scene->getUIElements(), m_uiRenderMode);
@@ -72,6 +72,6 @@ void Environment::endUI() {
     m_inputSystem.setUICapture(capture.mouse, capture.keyboard);
 }
 
-void Environment::renderEditorUI() {
+void Environment::renderUi() {
 
 }

@@ -50,7 +50,7 @@ public:
     void loadProject(const std::string &filePath);
 
 protected:
-    void renderEditorUI() override;
+    void renderUi() override;
 
     // Methods for rendering specific windows
     void renderProjectSettingsWindow();

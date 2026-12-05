@@ -578,7 +578,7 @@ void Editor::loadProject(const std::string &filePath) {
     Util::Log::log(std::format("Loaded project: {}", this->m_activeProjectPath.string()));
 }
 
-void Editor::renderEditorUI() {
+void Editor::renderUi() {
     if (this->m_showProjectHub) {
         renderProjectHub();
         return;
