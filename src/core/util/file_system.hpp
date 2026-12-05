@@ -16,6 +16,8 @@
 namespace Util {
     std::filesystem::path getAPPDATADir();
 
+    bool isDirectory(const std::filesystem::path& path);
+
     class File {
     public:
         explicit File(std::filesystem::path path);

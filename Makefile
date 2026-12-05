@@ -92,6 +92,7 @@ SRCS = \
 	src/core/file_system/project_file_handler.cpp \
 	src/core/file_system/voxelfox_file_handler.cpp \
 	src/core/file_system/scene_file_handler.cpp \
+	src/core/file_system/file_system_filtering.cpp \
 
 OBJS = $(SRCS:src/%.cpp=$(OBJDIR)/%.o)
 
@@ -113,6 +114,7 @@ TEST_SRCS = \
 	tests/test_resource_manager.cpp \
 	tests/test_resource_directories.cpp \
 	tests/test_scene_file_handler.cpp \
+	tests/test_fs_filtering.cpp \
 
 
 TEST_OBJS = $(TEST_SRCS:tests/%.cpp=$(OBJDIR)/%.o)

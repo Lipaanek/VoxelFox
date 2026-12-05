@@ -51,6 +51,10 @@ namespace Util {
         return std::filesystem::path(appdataPath) / "VoxelFox";
     }
 
+    bool isDirectory(const std::filesystem::path& path) {
+        return std::filesystem::is_directory(path);
+    }
+
     File::File(std::filesystem::path path)
         : path_(std::move(path)) {
         if (this->path_.empty())
