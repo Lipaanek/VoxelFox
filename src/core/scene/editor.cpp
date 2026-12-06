@@ -29,6 +29,10 @@
 #define _CRT_SECURE_NO_WARNINGS
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
+#include "nodes/light_3d.hpp"
+#include "nodes/mesh_instance_3d.hpp"
+#include "nodes/node3d.hpp"
+#include "nodes/voxel_model.hpp"
 
 namespace {
     void reportSaveError(const std::exception &error) {
@@ -339,22 +343,61 @@ namespace {
         return ret;
     }
 
-    GLuint getSceneTreeNodeTexture() {
-        static const GLuint texture = [] {
-            int imageWidth = 0;
-            int imageHeight = 0;
-            GLuint imageTexture = 0;
-            const bool loaded = loadTextureFromFile(
-                "assets/icons/node3d.png",
-                &imageTexture,
-                &imageWidth,
-                &imageHeight
-            );
-            IM_ASSERT(loaded);
-            return imageTexture;
+    GLuint getSceneTreeNodeTexture(Node* node) {
+        static const GLuint node3DTexture = [] {
+            int w, h;
+            GLuint texture = 0;
+            IM_ASSERT(loadTextureFromFile(
+                "assets/icons/node3d.png", &texture, &w, &h
+            ));
+            return texture;
         }();
 
-        return texture;
+        static const GLuint meshInstance3DTexture = [] {
+            int w, h;
+            GLuint texture = 0;
+            IM_ASSERT(loadTextureFromFile(
+                "assets/icons/mesh_instance3d.png", &texture, &w, &h
+            ));
+            return texture;
+        }();
+
+        static const GLuint nodeTexture = [] {
+            int w, h;
+            GLuint texture = 0;
+            IM_ASSERT(loadTextureFromFile(
+                "assets/icons/node.png", &texture, &w, &h
+            ));
+            return texture;
+        }();
+
+        static const GLuint light3DTexture = [] {
+            int w, h;
+            GLuint texture = 0;
+            IM_ASSERT(loadTextureFromFile(
+                "assets/icons/light3d.png", &texture, &w, &h
+            ));
+            return texture;
+        }();
+
+        static const GLuint voxelModelTexture = [] {
+            int w, h;
+            GLuint texture = 0;
+            IM_ASSERT(loadTextureFromFile(
+                "assets/icons/voxel_model.png", &texture, &w, &h
+            ));
+            return texture;
+        }();
+
+        if (typeid(*node) == typeid(MeshInstance3D))
+            return meshInstance3DTexture;
+        if (typeid(*node) == typeid(Light3D))
+            return light3DTexture;
+        if (typeid(*node) == typeid(VoxelModel))
+            return voxelModelTexture;
+        if (typeid(*node) == typeid(Node3D))
+            return node3DTexture;
+        return nodeTexture;
     }
 
     void renderSceneTreeMember(
@@ -399,7 +442,7 @@ namespace {
         if (opened) {
             if (node->hasChildren()) {
                 for (const auto& child : node->getChildren()) {
-                    renderSceneTreeMember(child.get(), selectedNode, iconTexture);
+                    renderSceneTreeMember(child.get(), selectedNode, getSceneTreeNodeTexture(child.get()));
                 }
             }
 
@@ -492,7 +535,7 @@ void Editor::renderSceneView() {
     renderSceneTreeMember(
         scene->getRoot(),
         m_selectedNode,
-        getSceneTreeNodeTexture(),
+        getSceneTreeNodeTexture(scene->getRoot()),
         true
     );
 }
