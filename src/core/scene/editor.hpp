@@ -6,9 +6,11 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "core/file_system/project_file_handler.hpp"
+#include "core/resources/resource_manager.hpp"
 #include "nodes/node.hpp"
 
 class LuaScript;
@@ -19,6 +21,9 @@ private:
     ProjectFileHandler m_projectFileHandler { ProjectFile { .file = Util::File("project.vfp") } } ;
     std::filesystem::path m_activeProjectPath;
     std::filesystem::path m_activeProjectRoot;
+
+    ResourceManager m_iconResourceManager;
+    std::unordered_map<std::string, ResourceID> m_iconTextureIDs;
 
     std::unordered_map<std::string, std::vector<SettingsDescriptor*>> m_projectSettingsGroups {};
     std::unordered_map<std::string, std::vector<SettingsDescriptor*>> m_engineSettingsGroups {};

@@ -22,13 +22,10 @@
 #include "core/input/input_system.hpp"
 #include "core/file_system/voxelfox_file_handler.hpp"
 #include "core/resources/resource_directories.hpp"
+#include "core/resources/resource_types/texture_resource.hpp"
 #include "core/scripting/lua_script.hpp"
 #include "core/util/util.hpp"
 
-// Boilerplate imports
-#define _CRT_SECURE_NO_WARNINGS
-#define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
 #include "nodes/light_3d.hpp"
 #include "nodes/mesh_instance_3d.hpp"
 #include "nodes/node3d.hpp"
@@ -293,131 +290,73 @@ namespace {
         }
     }
 
-    bool loadTextureFromMemory(const void* data, size_t data_size, GLuint* out_texture, int* out_width, int* out_height)
-    {
-        // Load from file
-        int image_width = 0;
-        int image_height = 0;
-        unsigned char* image_data = stbi_load_from_memory(static_cast<const unsigned char *>(data), static_cast<int>(data_size), &image_width, &image_height, nullptr, 4);
-        if (image_data == nullptr)
-            return false;
-
-        // Create a OpenGL texture identifier
-        GLuint image_texture;
-        glGenTextures(1, &image_texture);
-        glBindTexture(GL_TEXTURE_2D, image_texture);
-
-        // Setup filtering parameters for display
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-        // Upload pixels into texture
-        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image_width, image_height, 0,
-                     GL_RGBA, GL_UNSIGNED_BYTE, image_data);
-        glGenerateMipmap(GL_TEXTURE_2D);
-        stbi_image_free(image_data);
-
-        *out_texture = image_texture;
-        *out_width = image_width;
-        *out_height = image_height;
-
-        return true;
+    std::string getIconTexturePath(std::string_view iconName) {
+        return std::format("assets/icons/{}.png", iconName);
     }
 
-    // NEEDS REMAKE AND PROPER ABSTRACTION IN CORE
-    // THIS IS JUST BOILERPLATE
-    bool loadTextureFromFile(const char* file_name, GLuint* out_texture, int* out_width, int* out_height)
-    {
-        FILE* f = fopen(file_name, "rb");
-        if (f == nullptr)
-            return false;
-        fseek(f, 0, SEEK_END);
-        const auto file_size = static_cast<size_t>(ftell(f));
-        if (file_size == -1)
-            return false;
-        fseek(f, 0, SEEK_SET);
-        void* file_data = IM_ALLOC(file_size);
-        fread(file_data, 1, file_size, f);
-        fclose(f);
-        const bool ret = loadTextureFromMemory(file_data, file_size, out_texture, out_width, out_height);
-        IM_FREE(file_data);
-        return ret;
+    std::shared_ptr<TextureResource> getIconTexture(
+        ResourceManager& resourceManager,
+        std::unordered_map<std::string, ResourceID>& textureIDs,
+        const std::string& path
+    ) {
+        const auto cachedID = textureIDs.find(path);
+        if (cachedID != textureIDs.end()) {
+            if (const auto texture = resourceManager.getResource<TextureResource>(cachedID->second))
+                return texture;
+
+            textureIDs.erase(cachedID);
+        }
+
+        TextureResourceLoadInfo loadInfo;
+        loadInfo.s_resourcePath = path;
+        const auto texture = resourceManager.load<TextureResource>(loadInfo);
+        if (!texture)
+            return {};
+
+        textureIDs.emplace(path, texture->getID());
+        return texture;
     }
 
-    GLuint getSceneTreeNodeTexture(Node* node) {
-        static const GLuint node3DTexture = [] {
-            int w, h;
-            GLuint texture = 0;
-            IM_ASSERT(loadTextureFromFile(
-                "assets/icons/node3d.png", &texture, &w, &h
-            ));
-            return texture;
-        }();
-
-        static const GLuint meshInstance3DTexture = [] {
-            int w, h;
-            GLuint texture = 0;
-            IM_ASSERT(loadTextureFromFile(
-                "assets/icons/mesh_instance3d.png", &texture, &w, &h
-            ));
-            return texture;
-        }();
-
-        static const GLuint nodeTexture = [] {
-            int w, h;
-            GLuint texture = 0;
-            IM_ASSERT(loadTextureFromFile(
-                "assets/icons/node.png", &texture, &w, &h
-            ));
-            return texture;
-        }();
-
-        static const GLuint light3DTexture = [] {
-            int w, h;
-            GLuint texture = 0;
-            IM_ASSERT(loadTextureFromFile(
-                "assets/icons/light3d.png", &texture, &w, &h
-            ));
-            return texture;
-        }();
-
-        static const GLuint voxelModelTexture = [] {
-            int w, h;
-            GLuint texture = 0;
-            IM_ASSERT(loadTextureFromFile(
-                "assets/icons/voxel_model.png", &texture, &w, &h
-            ));
-            return texture;
-        }();
-
+    GLuint getSceneTreeNodeTexture(
+        Node* node,
+        ResourceManager& resourceManager,
+        std::unordered_map<std::string, ResourceID>& textureIDs
+    ) {
+        std::string_view iconName = "node";
         if (typeid(*node) == typeid(MeshInstance3D))
-            return meshInstance3DTexture;
-        if (typeid(*node) == typeid(Light3D))
-            return light3DTexture;
-        if (typeid(*node) == typeid(VoxelModel))
-            return voxelModelTexture;
-        if (typeid(*node) == typeid(Node3D))
-            return node3DTexture;
-        return nodeTexture;
+            iconName = "mesh_instance3d";
+        else if (typeid(*node) == typeid(Light3D))
+            iconName = "light3d";
+        else if (typeid(*node) == typeid(VoxelModel))
+            iconName = "voxel_model";
+        else if (typeid(*node) == typeid(Node3D))
+            iconName = "node3d";
+
+        const auto texture = getIconTexture(
+            resourceManager,
+            textureIDs,
+            getIconTexturePath(iconName)
+        );
+        return texture ? texture->getTextureID() : 0;
     }
 
-    GLuint getVisibilityTexture() {
-        const GLuint visibilityTexture = [] {
-            int w, h;
-            GLuint texture = 0;
-            IM_ASSERT(loadTextureFromFile(
-                "assets/icons/visibility.png", &texture, &w, &h
-            ));
-            return texture;
-        }();
-
-        return visibilityTexture;
+    GLuint getVisibilityTexture(
+        ResourceManager& resourceManager,
+        std::unordered_map<std::string, ResourceID>& textureIDs
+    ) {
+        const auto texture = getIconTexture(
+            resourceManager,
+            textureIDs,
+            getIconTexturePath("visibility")
+        );
+        return texture ? texture->getTextureID() : 0;
     }
 
     void renderSceneTreeMember(
         Node* node,
         Node*& selectedNode,
+        ResourceManager& resourceManager,
+        std::unordered_map<std::string, ResourceID>& textureIDs,
         const GLuint iconTexture,
         const bool defaultOpen = false
     ) {
@@ -495,7 +434,9 @@ namespace {
             : IM_COL32(255, 255, 255, 80);
 
         ImGui::GetWindowDrawList()->AddImage(
-            static_cast<ImTextureID>(static_cast<intptr_t>(getVisibilityTexture())),
+            static_cast<ImTextureID>(static_cast<intptr_t>(
+                getVisibilityTexture(resourceManager, textureIDs)
+            )),
             buttonMin,
             buttonMax,
             ImVec2(0, 0),
@@ -506,7 +447,13 @@ namespace {
         if (opened) {
             if (node->hasChildren()) {
                 for (const auto& child : node->getChildren()) {
-                    renderSceneTreeMember(child.get(), selectedNode, getSceneTreeNodeTexture(child.get()));
+                    renderSceneTreeMember(
+                        child.get(),
+                        selectedNode,
+                        resourceManager,
+                        textureIDs,
+                        getSceneTreeNodeTexture(child.get(), resourceManager, textureIDs)
+                    );
                 }
             }
 
@@ -599,7 +546,13 @@ void Editor::renderSceneView() {
     renderSceneTreeMember(
         scene->getRoot(),
         m_selectedNode,
-        getSceneTreeNodeTexture(scene->getRoot()),
+        m_iconResourceManager,
+        m_iconTextureIDs,
+        getSceneTreeNodeTexture(
+            scene->getRoot(),
+            m_iconResourceManager,
+            m_iconTextureIDs
+        ),
         true
     );
 }

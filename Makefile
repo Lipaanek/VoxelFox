@@ -4,7 +4,7 @@ CXXFLAGS   = -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=
 CFLAGS     = -std=c11 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -MMD -MP
 THIRDPARTY_CFLAGS = -std=c11 -MMD -MP
 THIRDPARTY_CXXFLAGS = -std=c++20 -MMD -MP
-INCLUDES   = -Isrc -isystem thirdparty -isystem thirdparty/glad -isystem thirdparty/GLFW -isystem thirdparty/glm -isystem thirdparty/tinyfiledialogs -isystem thirdparty/lua -isystem thirdparty/imgui
+INCLUDES   = -Isrc -isystem thirdparty -isystem thirdparty/glad -isystem thirdparty/GLFW -isystem thirdparty/glm -isystem thirdparty/tinyfiledialogs -isystem thirdparty/lua -isystem thirdparty/imgui -isystem thirdparty/stbi
 LDFLAGS    = -Lthirdparty
 LDLIBS     = -lglfw3dll -lopengl32 -lgdi32 -lole32 -lcomdlg32
 STATIC_RUNTIME_FLAGS = -static-libgcc -static-libstdc++
@@ -58,6 +58,7 @@ SRCS = \
 	src/core/resources/resource_manager.cpp \
 	src/core/resources/resource_directories.cpp \
 	src/core/resources/resource_types/mesh_resource.cpp \
+	src/core/resources/resource_types/texture_resource.cpp \
 	src/core/renderer/mesh/mesh_renderer.cpp \
     src/core/renderer/frame_data_collector.cpp \
     src/core/renderer/renderer.cpp \
