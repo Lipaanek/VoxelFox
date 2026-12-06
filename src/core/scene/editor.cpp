@@ -308,12 +308,14 @@ namespace {
         glBindTexture(GL_TEXTURE_2D, image_texture);
 
         // Setup filtering parameters for display
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
         // Upload pixels into texture
         glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image_width, image_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, image_data);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, image_width, image_height, 0,
+                     GL_RGBA, GL_UNSIGNED_BYTE, image_data);
+        glGenerateMipmap(GL_TEXTURE_2D);
         stbi_image_free(image_data);
 
         *out_texture = image_texture;
@@ -400,6 +402,19 @@ namespace {
         return nodeTexture;
     }
 
+    GLuint getVisibilityTexture() {
+        const GLuint visibilityTexture = [] {
+            int w, h;
+            GLuint texture = 0;
+            IM_ASSERT(loadTextureFromFile(
+                "assets/icons/visibility.png", &texture, &w, &h
+            ));
+            return texture;
+        }();
+
+        return visibilityTexture;
+    }
+
     void renderSceneTreeMember(
         Node* node,
         Node*& selectedNode,
@@ -426,18 +441,67 @@ namespace {
         );
 
         ImGui::SameLine();
-        ImGui::Image(iconTexture, ImVec2(16, 16));
+
+        const float iconSize = 16.0f;
+        const float buttonSize = 20.0f;
+
+        // Node icon
+        ImGui::Image(iconTexture, ImVec2(iconSize, iconSize));
+
         if (ImGui::IsItemClicked()) {
             selectedNode = node;
         }
+
         ImGui::SameLine();
+
+        // Reserve space for the visibility button
+        const float rightEdge = ImGui::GetWindowContentRegionMax().x;
+        const float buttonX = rightEdge - buttonSize;
+
+        const float textStartX = ImGui::GetCursorPosX();
+        const float textWidth = buttonX - textStartX - 4.0f;
+
+        // Node name
         if (ImGui::Selectable(
             node->getName().c_str(),
             node == selectedNode,
-            ImGuiSelectableFlags_SpanAvailWidth
+            ImGuiSelectableFlags_None,
+            ImVec2(textWidth, buttonSize)
         )) {
             selectedNode = node;
         }
+
+        // Visibility button
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(buttonX);
+
+        // Center the button vertically relative to its row
+        const float rowY = ImGui::GetCursorPosY();
+
+        ImGui::InvisibleButton(
+            "##visibility",
+            ImVec2(buttonSize, buttonSize)
+        );
+
+        if (ImGui::IsItemClicked()) {
+            node->setVisible(!node->isVisible());
+        }
+
+        const ImVec2 buttonMin = ImGui::GetItemRectMin();
+        const ImVec2 buttonMax = ImGui::GetItemRectMax();
+
+        const ImU32 tint = node->isVisible()
+            ? IM_COL32(255, 255, 255, 255)
+            : IM_COL32(255, 255, 255, 80);
+
+        ImGui::GetWindowDrawList()->AddImage(
+            static_cast<ImTextureID>(static_cast<intptr_t>(getVisibilityTexture())),
+            buttonMin,
+            buttonMax,
+            ImVec2(0, 0),
+            ImVec2(1, 1),
+            tint
+        );
 
         if (opened) {
             if (node->hasChildren()) {

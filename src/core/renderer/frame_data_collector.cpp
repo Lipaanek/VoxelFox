@@ -6,6 +6,8 @@
 #include "../scene/scene.hpp"
 
 void FrameDataCollector::collectNode(FrameRenderData& data, Node* node) {
+    if (!node->isVisible()) return;
+
     if (const auto* meshNode = dynamic_cast<MeshInstance3D*>(node)) {
         RenderItem3D item3D {};
 
