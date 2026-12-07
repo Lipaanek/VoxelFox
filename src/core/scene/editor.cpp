@@ -2,6 +2,7 @@
 
 #include "core/file_system/project_file_handler.hpp"
 #include "core/platform/playtest_launcher.hpp"
+#include "core/editor_ui/tree_view.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -386,119 +387,71 @@ namespace {
             return std::nullopt;
 
         std::optional<std::int64_t> renameRequestedNodeId;
-
-        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow;
-
-        if (!node->hasChildren()) {
-            flags |= ImGuiTreeNodeFlags_Leaf;
-        }
-
-        if (defaultOpen) {
-            flags |= ImGuiTreeNodeFlags_DefaultOpen;
-        }
-
-        ImGui::PushID(node);
-        const bool opened = ImGui::TreeNodeEx(
-            "##tree",
-            flags
-        );
-
-        ImGui::SameLine();
-
-        constexpr float iconSize = 16.0f;
         constexpr float buttonSize = 20.0f;
+        const std::string itemId = std::to_string(node->getInstanceId());
 
-        // Node icon
-        ImGui::Image(
-            getIconTexture(getNodeIconName(node), resourceManager, textureIDs, textureCache),
-            ImVec2(iconSize, iconSize)
-        );
-
-        if (ImGui::IsItemClicked()) {
-            selectedNode = node;
-        }
-
-        ImGui::SameLine();
-
-        // Reserve space for the visibility button
-        const float rightEdge = ImGui::GetWindowContentRegionMax().x;
-        const float buttonX = rightEdge - buttonSize;
-
-        const float textStartX = ImGui::GetCursorPosX();
-        const float textWidth = buttonX - textStartX - 4.0f;
-
-        // Node name
-        const bool nodeClicked = ImGui::Selectable(
-            node->getName().c_str(),
-            node == selectedNode,
-            ImGuiSelectableFlags_None,
-            ImVec2(textWidth, buttonSize)
-        );
-        if (nodeClicked || ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-            selectedNode = node;
-        }
-
-        if (ImGui::BeginPopupContextItem("##nodeContextMenu", ImGuiPopupFlags_MouseButtonRight)) {
-            if (ImGui::MenuItem("Delete")) {
-                node->getScene()->requestNodeAction( NodeDeleteRequest { node->getInstanceId() } );
-            }
-            if (ImGui::MenuItem("Rename")) {
-                renameRequestedNodeId = node->getInstanceId();
-            }
-            if (ImGui::MenuItem("Add Child Node")) {}
-
-            ImGui::EndPopup();
-        }
-
-        // Visibility button
-        ImGui::SameLine();
-        ImGui::SetCursorPosX(buttonX);
-
-        ImGui::InvisibleButton(
-            "##visibility",
-            ImVec2(buttonSize, buttonSize)
-        );
-
-        if (ImGui::IsItemClicked()) {
-            node->setVisible(!node->isVisible());
-        }
-
-        const ImVec2 buttonMin = ImGui::GetItemRectMin();
-        const ImVec2 buttonMax = ImGui::GetItemRectMax();
-
-        const ImU32 tint = node->isVisible()
-            ? IM_COL32(255, 255, 255, 255)
-            : IM_COL32(255, 255, 255, 80);
-
-        ImGui::GetWindowDrawList()->AddImage(
-            static_cast<ImTextureID>(static_cast<intptr_t>(
-                getIconTexture("visibility", resourceManager, textureIDs, textureCache)
-            )),
-            buttonMin,
-            buttonMax,
-            ImVec2(0, 0),
-            ImVec2(1, 1),
-            tint
-        );
-
-        if (opened) {
-            if (node->hasChildren()) {
-                for (const auto& child : node->getChildren()) {
-                    if (const auto childRenameRequest = renderSceneTreeMember(
-                        child.get(),
-                        selectedNode,
-                        resourceManager,
-                        textureIDs,
-                        textureCache
-                    )) {
-                        renameRequestedNodeId = childRenameRequest;
+        EditorUI::TreeView::Item item {
+            .id = itemId,
+            .label = node->getName().c_str(),
+            .icon = getIconTexture(getNodeIconName(node), resourceManager, textureIDs, textureCache),
+            .hasChildren = node->hasChildren(),
+            .selected = node == selectedNode,
+            .defaultOpen = defaultOpen,
+            .trailingWidth = buttonSize,
+            .onSelect = [&] {
+                selectedNode = node;
+            },
+            .drawContextMenu = [&] {
+                if (ImGui::BeginPopupContextItem("##nodeContextMenu", ImGuiPopupFlags_MouseButtonRight)) {
+                    if (ImGui::MenuItem("Delete")) {
+                        node->getScene()->requestNodeAction(NodeDeleteRequest{node->getInstanceId()});
                     }
+                    if (ImGui::MenuItem("Rename"))
+                        renameRequestedNodeId = node->getInstanceId();
+                    if (ImGui::MenuItem("Add Child Node")) {}
+
+                    ImGui::EndPopup();
+                }
+            },
+            .drawTrailingWidget = [&] {
+                ImGui::InvisibleButton("##visibility", ImVec2(buttonSize, buttonSize));
+
+                if (ImGui::IsItemClicked())
+                    node->setVisible(!node->isVisible());
+
+                const ImVec2 buttonMin = ImGui::GetItemRectMin();
+                const ImVec2 buttonMax = ImGui::GetItemRectMax();
+                const ImU32 tint = node->isVisible()
+                    ? IM_COL32(255, 255, 255, 255)
+                    : IM_COL32(255, 255, 255, 80);
+
+                ImGui::GetWindowDrawList()->AddImage(
+                    static_cast<ImTextureID>(static_cast<intptr_t>(
+                        getIconTexture("visibility", resourceManager, textureIDs, textureCache)
+                    )),
+                    buttonMin,
+                    buttonMax,
+                    ImVec2(0, 0),
+                    ImVec2(1, 1),
+                    tint
+                );
+            }
+        };
+
+        EditorUI::TreeView::draw(item, [&] {
+            for (const auto& child : node->getChildren()) {
+                if (const auto childRenameRequest = renderSceneTreeMember(
+                    child.get(),
+                    selectedNode,
+                    resourceManager,
+                    textureIDs,
+                    textureCache
+                )) {
+                    renameRequestedNodeId = childRenameRequest;
                 }
             }
+        });
 
-            ImGui::TreePop();
-        }
-        ImGui::PopID();
         return renameRequestedNodeId;
     }
 
@@ -639,7 +592,7 @@ void Editor::renderSceneView() {
             : ImGui::Button("OK", ImVec2(28.0f, 28.0f));
 
         if (confirmRename) {
-            scene->requestNodeAction(NodeRenameRequest{m_renameNodeId, m_renameNodeName});
+            scene->requestNodeAction(NodeRenameRequest{.id = m_renameNodeId, .name = m_renameNodeName});
             m_renameNodeId = 0;
             ImGui::CloseCurrentPopup();
         }
