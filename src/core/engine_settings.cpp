@@ -98,7 +98,7 @@ namespace EngineSettings {
             projectRuntimeRegistry.push_back(_descriptor);
             descriptor = &projectRuntimeRegistry.back();
         }
-        else if (typeid(descriptor->s_value.value) != typeid(_descriptor.s_value.value)) {
+        else if (descriptor->s_value.value.index() != _descriptor.s_value.value.index()) {
             Util::Log::warning("Type mismatch when setting: " + registryName);
             return;
         }

@@ -4,8 +4,11 @@
 
 #include <windows.h>
 
+#include <algorithm>
+#include <cstdint>
 #include <format>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <system_error>
@@ -120,9 +123,37 @@ namespace {
         CloseHandle(processInfo.hProcess);
     }
 
-    bool inputString(const char *label, std::string &value) {
-        std::vector<char> buffer(value.size() + 4096, '\0');
-        value.copy(buffer.data(), value.size());
+    std::vector<char>& getTextInputBuffer(
+        std::unordered_map<std::string, std::vector<char>>& buffers,
+        const std::string& key,
+        const std::string& value,
+        std::size_t extraCapacity
+    ) {
+        std::vector<char>& buffer = buffers[key];
+        const std::size_t requiredSize = value.size() + extraCapacity + 1;
+        if (buffer.size() != requiredSize) {
+            buffer.assign(requiredSize, '\0');
+        }
+
+        if (value != buffer.data()) {
+            std::fill(buffer.begin(), buffer.end(), '\0');
+            value.copy(buffer.data(), value.size());
+        }
+        return buffer;
+    }
+
+    bool inputString(
+        const char *label,
+        std::string &value,
+        std::unordered_map<std::string, std::vector<char>>& buffers,
+        const std::string& key
+    ) {
+        std::vector<char>& buffer = getTextInputBuffer(
+            buffers,
+            key,
+            value,
+            4096
+        );
 
         if (!ImGui::InputText(label, buffer.data(), buffer.size())) {
             return false;
@@ -175,7 +206,13 @@ namespace {
         ImGui::EndCombo();
     }
 
-    void renderField(SettingsDescriptor &descriptor) {
+    void renderField(
+        SettingsDescriptor &descriptor,
+        std::unordered_map<std::string, std::vector<char>>& textBuffers
+    ) {
+        if (HasFlag(descriptor.s_flags, SettingsFlags::Hidden))
+            return;
+
         ImGui::PushID(descriptor.s_displayName.c_str());
         std::visit([&](auto &value) -> void {
             using T = std::decay_t<decltype(value)>;
@@ -226,11 +263,12 @@ namespace {
 
                     const std::size_t extraCapacity = multiline ? 4096 : 256;
 
-                    std::vector<char> buffer(
-                        value.size() + extraCapacity, '\0'
+                    std::vector<char>& buffer = getTextInputBuffer(
+                        textBuffers,
+                        descriptor.s_registryName,
+                        value,
+                        extraCapacity
                     );
-
-                    value.copy(buffer.data(), value.size());
 
                     bool changed = false;
 
@@ -259,12 +297,71 @@ namespace {
                 }
             }
 
-            if (disabled || readOnly)
+            if (readOnly)
+                ImGui::PopItemFlag();
+
+            if (disabled)
                 ImGui::PopItemFlag();
         }, descriptor.s_value.value);
 
 
         ImGui::PopID();
+    }
+
+    void renderSettingsWindow(
+        const char* title,
+        bool& showWindow,
+        std::unordered_map<std::string, std::vector<SettingsDescriptor*>>& groups,
+        std::unordered_map<std::string, std::vector<char>>& textBuffers,
+        const std::function<void()>& save = {}
+    ) {
+        ImGui::SetNextWindowSize(ImVec2(600, 500));
+        if (!ImGui::Begin(
+            title,
+            &showWindow,
+            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize
+        )) {
+            ImGui::End();
+            return;
+        }
+
+        for (auto &[sectionName, settings]: groups) {
+            if (!ImGui::CollapsingHeader(sectionName.c_str(), ImGuiTreeNodeFlags_DefaultOpen))
+                continue;
+
+            const std::string tableId = sectionName + "Properties";
+            if (!ImGui::BeginTable(
+                tableId.c_str(),
+                2,
+                ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg
+                    | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_HighlightHoveredColumn
+            )) {
+                continue;
+            }
+
+            ImGui::TableSetupColumn("Property");
+            ImGui::TableSetupColumn("Value");
+            ImGui::TableHeadersRow();
+
+            for (SettingsDescriptor* setting: settings) {
+                if (HasFlag(setting->s_flags, SettingsFlags::Hidden))
+                    continue;
+
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::Text("%s", setting->s_displayName.c_str());
+                ImGui::TableNextColumn();
+                renderField(*setting, textBuffers);
+            }
+
+            ImGui::EndTable();
+        }
+
+        if (save)
+            if (ImGui::Button("Save Settings"))
+                save();
+
+        ImGui::End();
     }
 
     void applyProjectSettings(const ProjectFileEnvironment &env) {
@@ -288,6 +385,27 @@ namespace {
 
             setting->s_value = valueIt->second;
         }
+    }
+
+    void validateProjectCreation(
+        const std::filesystem::path& parentFolder,
+        const std::string& projectName
+    ) {
+        const std::filesystem::path projectFolder(projectName);
+        if (parentFolder.empty() || !std::filesystem::is_directory(parentFolder))
+            throw std::invalid_argument("Choose an existing parent folder.");
+        if (
+            projectName.find_first_not_of(" \t\r\n") == std::string::npos
+            || projectFolder == "."
+            || projectFolder == ".."
+            || projectFolder.has_parent_path()
+            || projectFolder.has_root_name()
+            || projectFolder.has_root_directory()
+        ) {
+            throw std::invalid_argument("Enter a project name without path separators.");
+        }
+        if (std::filesystem::exists(parentFolder / projectFolder))
+            throw std::runtime_error("A folder with that project name already exists.");
     }
 
     std::string getIconTexturePath(std::string_view iconName) {
@@ -320,7 +438,8 @@ namespace {
     GLuint getSceneTreeNodeTexture(
         Node* node,
         ResourceManager& resourceManager,
-        std::unordered_map<std::string, ResourceID>& textureIDs
+        std::unordered_map<std::string, ResourceID>& textureIDs,
+        std::unordered_map<std::string, unsigned int>& textureCache
     ) {
         std::string_view iconName = "node";
         if (typeid(*node) == typeid(MeshInstance3D))
@@ -332,24 +451,39 @@ namespace {
         else if (typeid(*node) == typeid(Node3D))
             iconName = "node3d";
 
+        const std::string cacheKey(iconName);
+        const auto cachedTexture = textureCache.find(cacheKey);
+        if (cachedTexture != textureCache.end())
+            return cachedTexture->second;
+
         const auto texture = getIconTexture(
             resourceManager,
             textureIDs,
             getIconTexturePath(iconName)
         );
-        return texture ? texture->getTextureID() : 0;
+        const GLuint textureID = texture ? texture->getTextureID() : 0;
+        textureCache.emplace(cacheKey, textureID);
+        return textureID;
     }
 
     GLuint getVisibilityTexture(
         ResourceManager& resourceManager,
-        std::unordered_map<std::string, ResourceID>& textureIDs
+        std::unordered_map<std::string, ResourceID>& textureIDs,
+        std::unordered_map<std::string, unsigned int>& textureCache
     ) {
+        static const std::string cacheKey = "visibility";
+        const auto cachedTexture = textureCache.find(cacheKey);
+        if (cachedTexture != textureCache.end())
+            return cachedTexture->second;
+
         const auto texture = getIconTexture(
             resourceManager,
             textureIDs,
             getIconTexturePath("visibility")
         );
-        return texture ? texture->getTextureID() : 0;
+        const GLuint textureID = texture ? texture->getTextureID() : 0;
+        textureCache.emplace(cacheKey, textureID);
+        return textureID;
     }
 
     void renderSceneTreeMember(
@@ -357,6 +491,7 @@ namespace {
         Node*& selectedNode,
         ResourceManager& resourceManager,
         std::unordered_map<std::string, ResourceID>& textureIDs,
+        std::unordered_map<std::string, unsigned int>& textureCache,
         const GLuint iconTexture,
         const bool defaultOpen = false
     ) {
@@ -423,9 +558,6 @@ namespace {
         ImGui::SameLine();
         ImGui::SetCursorPosX(buttonX);
 
-        // Center the button vertically relative to its row
-        const float rowY = ImGui::GetCursorPosY();
-
         ImGui::InvisibleButton(
             "##visibility",
             ImVec2(buttonSize, buttonSize)
@@ -444,7 +576,7 @@ namespace {
 
         ImGui::GetWindowDrawList()->AddImage(
             static_cast<ImTextureID>(static_cast<intptr_t>(
-                getVisibilityTexture(resourceManager, textureIDs)
+                getVisibilityTexture(resourceManager, textureIDs, textureCache)
             )),
             buttonMin,
             buttonMax,
@@ -461,7 +593,8 @@ namespace {
                         selectedNode,
                         resourceManager,
                         textureIDs,
-                        getSceneTreeNodeTexture(child.get(), resourceManager, textureIDs)
+                        textureCache,
+                        getSceneTreeNodeTexture(child.get(), resourceManager, textureIDs, textureCache)
                     );
                 }
             }
@@ -509,7 +642,7 @@ Editor::Editor(
             initializeProjectSettings();
     });
 
-    engineBus.subscribe<PrefixGroupSettingsChangedEvent>("e_prefix.settings.changed.prs/",
+    engineBus.subscribe<PrefixGroupSettingsChangedEvent>("e_prefix.settings.changed.eng/",
         [this](const PrefixGroupSettingsChangedEvent &) {
             initializeEngineSettings();
     });
@@ -557,10 +690,12 @@ void Editor::renderSceneView() {
         m_selectedNode,
         m_iconResourceManager,
         m_iconTextureIDs,
+        m_iconTextureCache,
         getSceneTreeNodeTexture(
             scene->getRoot(),
             m_iconResourceManager,
-            m_iconTextureIDs
+            m_iconTextureIDs,
+            m_iconTextureCache
         ),
         true
     );
@@ -576,85 +711,22 @@ void Editor::renderSceneView() {
 }
 
 void Editor::renderProjectSettingsWindow() {
-    ImGui::SetNextWindowSize(ImVec2(600, 500));
-    if (ImGui::Begin("Project Settings", &this->m_showProjectSettings,
-            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize)) {
-
-        for (auto &[sectionName, settings]: this->m_projectSettingsGroups) {
-            if (!ImGui::CollapsingHeader(sectionName.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
-                continue;
-            }
-
-            const std::string tableId = sectionName + "Properties";
-            if (ImGui::BeginTable(tableId.c_str(), 2,
-                ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg
-                | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_HighlightHoveredColumn)) {
-
-                ImGui::TableSetupColumn("Property");
-                ImGui::TableSetupColumn("Value");
-                ImGui::TableHeadersRow();
-
-                for (const auto& settingsField: settings) {
-                    ImGui::TableNextRow();
-
-                    ImGui::TableNextColumn();
-                    ImGui::Text("%s", settingsField->s_displayName.c_str());
-
-                    ImGui::TableNextColumn();
-                    renderField(
-                        *settingsField
-                    );
-                }
-
-                ImGui::EndTable();
-            }
-        }
-    }
-
-    ImGui::End();
+    renderSettingsWindow(
+        "Project Settings",
+        this->m_showProjectSettings,
+        this->m_projectSettingsGroups,
+        this->m_textInputBuffers
+    );
 }
 
 void Editor::renderEngineSettingsWindow() {
-    ImGui::SetNextWindowSize(ImVec2(600, 500));
-    if (ImGui::Begin("Engine Settings", &this->m_showEngineSettings,
-            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoResize)) {
-
-        for (auto &[sectionName, settings]: this->m_engineSettingsGroups) {
-            if (!ImGui::CollapsingHeader(sectionName.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
-                continue;
-            }
-
-            const std::string tableId = sectionName + "Properties";
-            if (ImGui::BeginTable(tableId.c_str(), 2,
-                ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg
-                | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_HighlightHoveredColumn)) {
-
-                ImGui::TableSetupColumn("Property");
-                ImGui::TableSetupColumn("Value");
-                ImGui::TableHeadersRow();
-
-                for (const auto& settingsField: settings) {
-                    ImGui::TableNextRow();
-
-                    ImGui::TableNextColumn();
-                    ImGui::Text("%s", settingsField->s_displayName.c_str());
-
-                    ImGui::TableNextColumn();
-                    renderField(
-                        *settingsField
-                    );
-                }
-
-                ImGui::EndTable();
-            }
-        }
-    }
-
-    if (ImGui::Button("Save Settings")) {
-        this->saveEngineSettings();
-    }
-
-    ImGui::End();
+    renderSettingsWindow(
+        "Engine Settings",
+        this->m_showEngineSettings,
+        this->m_engineSettingsGroups,
+        this->m_textInputBuffers,
+        [this]() { this->saveEngineSettings(); }
+    );
 }
 
 void Editor::renderProjectHub() {
@@ -686,7 +758,12 @@ void Editor::renderProjectHub() {
         ImGui::TextUnformatted("Create a project");
 
         ImGui::SetNextItemWidth(hubWidth);
-        if (inputString("Project name", this->m_projectHubName)) {
+        if (inputString(
+            "Project name",
+            this->m_projectHubName,
+            this->m_textInputBuffers,
+            "projectHub.projectName"
+        )) {
             this->m_projectHubError.clear();
         }
 
@@ -694,7 +771,12 @@ void Editor::renderProjectHub() {
 
         ImGui::SetNextItemWidth(hubWidth - browseButtonWidth - ImGui::GetStyle().ItemSpacing.x);
 
-        if (inputString("##projectFolder", this->m_projectHubFolder)) {
+        if (inputString(
+            "##projectFolder",
+            this->m_projectHubFolder,
+            this->m_textInputBuffers,
+            "projectHub.projectFolder"
+        )) {
             this->m_projectHubError.clear();
         }
 
@@ -727,22 +809,7 @@ void Editor::renderProjectHub() {
             this->m_projectHubError.clear();
             try {
                 const std::filesystem::path parentFolder(this->m_projectHubFolder);
-                const std::filesystem::path projectName(this->m_projectHubName);
-                if (parentFolder.empty() || !std::filesystem::is_directory(parentFolder)) {
-                    throw std::invalid_argument("Choose an existing parent folder.");
-                }
-                if (this->m_projectHubName.find_first_not_of(" \t\r\n") == std::string::npos
-                    || projectName == "."
-                    || projectName == ".."
-                    || projectName.has_parent_path()
-                    || projectName.has_root_name()
-                    || projectName.has_root_directory()) {
-                    throw std::invalid_argument("Enter a project name without path separators.");
-                }
-                if (std::filesystem::exists(parentFolder / projectName)) {
-                    throw std::runtime_error("A folder with that project name already exists.");
-                }
-
+                validateProjectCreation(parentFolder, this->m_projectHubName);
                 createProject(parentFolder, this->m_projectHubName);
                 this->m_showProjectHub = false;
             } catch (const std::exception &error) {

@@ -24,6 +24,8 @@ private:
 
     ResourceManager m_iconResourceManager;
     std::unordered_map<std::string, ResourceID> m_iconTextureIDs;
+    std::unordered_map<std::string, unsigned int> m_iconTextureCache;
+    std::unordered_map<std::string, std::vector<char>> m_textInputBuffers;
 
     std::unordered_map<std::string, std::vector<SettingsDescriptor*>> m_projectSettingsGroups {};
     std::unordered_map<std::string, std::vector<SettingsDescriptor*>> m_engineSettingsGroups {};
