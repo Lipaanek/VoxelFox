@@ -4,6 +4,7 @@
 #include "core/project_settings.hpp"
 
 #include <filesystem>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -37,6 +38,9 @@ private:
     std::string m_projectHubFolder;
     std::string m_projectHubName = "New Game Project";
     std::string m_projectHubError;
+
+    std::int64_t m_renameNodeId = 0;
+    std::string m_renameNodeName;
 
     void createProject(const std::filesystem::path& parentFolder, const std::string& projectName);
     void renderProjectHub();

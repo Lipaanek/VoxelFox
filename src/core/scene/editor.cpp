@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -329,93 +330,62 @@ namespace {
             throw std::runtime_error("A folder with that project name already exists.");
     }
 
-    std::string getIconTexturePath(std::string_view iconName) {
-        return std::format("assets/icons/{}.png", iconName);
-    }
-
-    std::shared_ptr<TextureResource> getIconTexture(
-        ResourceManager& resourceManager,
-        std::unordered_map<std::string, ResourceID>& textureIDs,
-        const std::string& path
-    ) {
-        const auto cachedID = textureIDs.find(path);
-        if (cachedID != textureIDs.end()) {
-            if (const auto texture = resourceManager.getResource<TextureResource>(cachedID->second))
-                return texture;
-
-            textureIDs.erase(cachedID);
-        }
-
-        TextureResourceLoadInfo loadInfo;
-        loadInfo.s_resourcePath = path;
-        const auto texture = resourceManager.load<TextureResource>(loadInfo);
-        if (!texture)
-            return {};
-
-        textureIDs.emplace(path, texture->getID());
-        return texture;
-    }
-
-    GLuint getSceneTreeNodeTexture(
-        Node* node,
+    GLuint getIconTexture(
+        const std::string_view iconName,
         ResourceManager& resourceManager,
         std::unordered_map<std::string, ResourceID>& textureIDs,
         std::unordered_map<std::string, unsigned int>& textureCache
     ) {
-        std::string_view iconName = "node";
-        if (typeid(*node) == typeid(MeshInstance3D))
-            iconName = "mesh_instance3d";
-        else if (typeid(*node) == typeid(Light3D))
-            iconName = "light3d";
-        else if (typeid(*node) == typeid(VoxelModel))
-            iconName = "voxel_model";
-        else if (typeid(*node) == typeid(Node3D))
-            iconName = "node3d";
-
         const std::string cacheKey(iconName);
         if (const auto cachedTexture = textureCache.find(cacheKey); cachedTexture != textureCache.end())
             return cachedTexture->second;
 
-        const auto texture = getIconTexture(
-            resourceManager,
-            textureIDs,
-            getIconTexturePath(iconName)
-        );
+        const std::string path = std::format("assets/icons/{}.png", iconName);
+        std::shared_ptr<TextureResource> texture;
+        const auto cachedID = textureIDs.find(path);
+        if (cachedID != textureIDs.end()) {
+            texture = resourceManager.getResource<TextureResource>(cachedID->second);
+            if (!texture)
+                textureIDs.erase(cachedID);
+        }
+
+        if (!texture) {
+            TextureResourceLoadInfo loadInfo;
+            loadInfo.s_resourcePath = path;
+            texture = resourceManager.load<TextureResource>(loadInfo);
+        }
+
         const GLuint textureID = texture ? texture->getTextureID() : 0;
+        if (texture)
+            textureIDs.insert_or_assign(path, texture->getID());
         textureCache.emplace(cacheKey, textureID);
         return textureID;
     }
 
-    GLuint getVisibilityTexture(
-        ResourceManager& resourceManager,
-        std::unordered_map<std::string, ResourceID>& textureIDs,
-        std::unordered_map<std::string, unsigned int>& textureCache
-    ) {
-        static constexpr std::string cacheKey = "visibility";
-        if (const auto cachedTexture = textureCache.find(cacheKey); cachedTexture != textureCache.end())
-            return cachedTexture->second;
-
-        const auto texture = getIconTexture(
-            resourceManager,
-            textureIDs,
-            getIconTexturePath("visibility")
-        );
-        const GLuint textureID = texture ? texture->getTextureID() : 0;
-        textureCache.emplace(cacheKey, textureID);
-        return textureID;
+    std::string_view getNodeIconName(const Node* node) {
+        if (typeid(*node) == typeid(MeshInstance3D))
+            return "mesh_instance3d";
+        if (typeid(*node) == typeid(Light3D))
+            return "light3d";
+        if (typeid(*node) == typeid(VoxelModel))
+            return "voxel_model";
+        if (typeid(*node) == typeid(Node3D))
+            return "node3d";
+        return "node";
     }
 
-    void renderSceneTreeMember(
+    std::optional<std::int64_t> renderSceneTreeMember(
         Node* node,
         Node*& selectedNode,
         ResourceManager& resourceManager,
         std::unordered_map<std::string, ResourceID>& textureIDs,
         std::unordered_map<std::string, unsigned int>& textureCache,
-        const GLuint iconTexture,
         const bool defaultOpen = false
     ) {
         if (!node)
-            return;
+            return std::nullopt;
+
+        std::optional<std::int64_t> renameRequestedNodeId;
 
         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow;
 
@@ -439,7 +409,10 @@ namespace {
         constexpr float buttonSize = 20.0f;
 
         // Node icon
-        ImGui::Image(iconTexture, ImVec2(iconSize, iconSize));
+        ImGui::Image(
+            getIconTexture(getNodeIconName(node), resourceManager, textureIDs, textureCache),
+            ImVec2(iconSize, iconSize)
+        );
 
         if (ImGui::IsItemClicked()) {
             selectedNode = node;
@@ -469,7 +442,9 @@ namespace {
             if (ImGui::MenuItem("Delete")) {
                 node->getScene()->requestNodeAction( NodeDeleteRequest { node->getInstanceId() } );
             }
-            if (ImGui::MenuItem("Rename")) {}
+            if (ImGui::MenuItem("Rename")) {
+                renameRequestedNodeId = node->getInstanceId();
+            }
             if (ImGui::MenuItem("Add Child Node")) {}
 
             ImGui::EndPopup();
@@ -497,7 +472,7 @@ namespace {
 
         ImGui::GetWindowDrawList()->AddImage(
             static_cast<ImTextureID>(static_cast<intptr_t>(
-                getVisibilityTexture(resourceManager, textureIDs, textureCache)
+                getIconTexture("visibility", resourceManager, textureIDs, textureCache)
             )),
             buttonMin,
             buttonMax,
@@ -509,20 +484,22 @@ namespace {
         if (opened) {
             if (node->hasChildren()) {
                 for (const auto& child : node->getChildren()) {
-                    renderSceneTreeMember(
+                    if (const auto childRenameRequest = renderSceneTreeMember(
                         child.get(),
                         selectedNode,
                         resourceManager,
                         textureIDs,
-                        textureCache,
-                        getSceneTreeNodeTexture(child.get(), resourceManager, textureIDs, textureCache)
-                    );
+                        textureCache
+                    )) {
+                        renameRequestedNodeId = childRenameRequest;
+                    }
                 }
             }
 
             ImGui::TreePop();
         }
         ImGui::PopID();
+        return renameRequestedNodeId;
     }
 
 
@@ -600,24 +577,18 @@ void Editor::initializeEngineSettings() {
 }
 
 void Editor::renderSceneView() {
-    const Scene* scene = m_sceneManager.getCurrentScene();
+    Scene* scene = m_sceneManager.getCurrentScene();
     if (!scene || !scene->getRoot()) {
         ImGui::TextDisabled("No scene loaded");
         return;
     }
 
-    renderSceneTreeMember(
+    const auto renameRequestedNodeId = renderSceneTreeMember(
         scene->getRoot(),
         m_selectedNode,
         m_iconResourceManager,
         m_iconTextureIDs,
         m_iconTextureCache,
-        getSceneTreeNodeTexture(
-            scene->getRoot(),
-            m_iconResourceManager,
-            m_iconTextureIDs,
-            m_iconTextureCache
-        ),
         true
     );
 
@@ -626,6 +597,58 @@ void Editor::renderSceneView() {
             ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems
         )) {
         if (ImGui::MenuItem("Create Node")) {}
+
+        ImGui::EndPopup();
+    }
+
+    if (renameRequestedNodeId) {
+        m_renameNodeId = *renameRequestedNodeId;
+        if (const Node* node = scene->findNode(m_renameNodeId))
+            m_renameNodeName = node->getName();
+        ImGui::OpenPopup("Rename Node");
+    }
+
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(
+        ImVec2(
+            viewport->Pos.x + viewport->Size.x * 0.5f,
+            viewport->Pos.y + viewport->Size.y * 0.5f
+        ),
+        ImGuiCond_Appearing,
+        ImVec2(0.5f, 0.5f)
+    );
+
+    if (ImGui::BeginPopupModal("Rename Node", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::SetNextItemWidth(280.0f);
+        inputString(
+            "##nodeName",
+            m_renameNodeName,
+            m_textInputBuffers,
+            "scene.renameNodeName"
+        );
+        ImGui::SameLine();
+
+        const GLuint checkTexture = getIconTexture(
+            "check",
+            m_iconResourceManager,
+            m_iconTextureIDs,
+            m_iconTextureCache
+        );
+        const bool confirmRename = checkTexture != 0
+            ? ImGui::ImageButton("##confirmRename", checkTexture, ImVec2(20.0f, 20.0f))
+            : ImGui::Button("OK", ImVec2(28.0f, 28.0f));
+
+        if (confirmRename) {
+            scene->requestNodeAction(NodeRenameRequest{m_renameNodeId, m_renameNodeName});
+            m_renameNodeId = 0;
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) {
+            m_renameNodeId = 0;
+            ImGui::CloseCurrentPopup();
+        }
 
         ImGui::EndPopup();
     }

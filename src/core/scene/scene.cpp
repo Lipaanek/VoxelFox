@@ -55,6 +55,10 @@ void Scene::processNodeRequests() {
 
                 if (Node* parent = node->getParent())
                     parent->removeChild(node);
+            },
+            [this](const NodeRenameRequest& r) {
+                if (Node* node = findNode(r.id))
+                    node->setName(r.name);
             }
         }, request);
     }

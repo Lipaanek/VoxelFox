@@ -1,6 +1,8 @@
 #pragma once
 
 #include <memory>
+#include <string>
+#include <variant>
 #include <vector>
 #include "../../nodes/node.hpp"
 #include "../lighting/lighting.hpp"
@@ -13,8 +15,14 @@ struct NodeDeleteRequest {
     std::int64_t id;
 };
 
+struct NodeRenameRequest {
+    std::int64_t id;
+    std::string name;
+};
+
 using NodeRequest = std::variant<
-    NodeDeleteRequest
+    NodeDeleteRequest,
+    NodeRenameRequest
 >;
 
 class Scene {
