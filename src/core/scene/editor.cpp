@@ -1,8 +1,7 @@
 #include "editor.hpp"
 
 #include "core/file_system/project_file_handler.hpp"
-
-#include <windows.h>
+#include "core/platform/playtest_launcher.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -11,7 +10,6 @@
 #include <functional>
 #include <memory>
 #include <stdexcept>
-#include <system_error>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -46,88 +44,11 @@ namespace {
         tinyfd_messageBox("Playtest Failed", message.c_str(), "ok", "error", 1);
     }
 
-    std::wstring quoteWindowsArgument(const std::wstring_view argument) {
-        std::wstring quoted = L"\"";
-        std::size_t backslashes = 0;
-        for (const wchar_t character: argument) {
-            if (character == L'\\') {
-                ++backslashes;
-                continue;
-            }
-
-            if (character == L'"') {
-                quoted.append(backslashes * 2 + 1, L'\\');
-                quoted.push_back(L'"');
-            } else {
-                quoted.append(backslashes, L'\\');
-                quoted.push_back(character);
-            }
-            backslashes = 0;
-        }
-
-        quoted.append(backslashes * 2, L'\\');
-        quoted.push_back(L'"');
-        return quoted;
-    }
-
-    void launchPlaytest(const std::filesystem::path& projectRoot) {
-        std::vector<wchar_t> executableBuffer(32768);
-        const DWORD executableLength = GetModuleFileNameW(
-            nullptr,
-            executableBuffer.data(),
-            static_cast<DWORD>(executableBuffer.size())
-        );
-        if (executableLength == 0) {
-            throw std::system_error(
-                static_cast<int>(GetLastError()),
-                std::system_category(),
-                "Could not determine the VoxelFox executable path"
-            );
-        }
-        if (static_cast<std::size_t>(executableLength) >= executableBuffer.size()) {
-            throw std::runtime_error("The VoxelFox executable path exceeds the supported length");
-        }
-
-        const std::filesystem::path executablePath(
-            std::wstring(executableBuffer.data(), executableLength)
-        );
-        const std::filesystem::path absoluteProjectRoot = std::filesystem::absolute(projectRoot).lexically_normal();
-
-        std::wstring commandLine = quoteWindowsArgument(executablePath.native());
-        commandLine += L" --playback --project ";
-        commandLine += quoteWindowsArgument(absoluteProjectRoot.native());
-
-        STARTUPINFOW startupInfo{};
-        startupInfo.cb = static_cast<DWORD>(sizeof(startupInfo));
-        PROCESS_INFORMATION processInfo{};
-        if (!CreateProcessW(
-            executablePath.c_str(),
-            commandLine.data(),
-            nullptr,
-            nullptr,
-            FALSE,
-            0,
-            nullptr,
-            nullptr,
-            &startupInfo,
-            &processInfo
-        )) {
-            throw std::system_error(
-                static_cast<int>(GetLastError()),
-                std::system_category(),
-                "Could not launch the Playtest process"
-            );
-        }
-
-        CloseHandle(processInfo.hThread);
-        CloseHandle(processInfo.hProcess);
-    }
-
     std::vector<char>& getTextInputBuffer(
         std::unordered_map<std::string, std::vector<char>>& buffers,
         const std::string& key,
         const std::string& value,
-        std::size_t extraCapacity
+        const std::size_t extraCapacity
     ) {
         std::vector<char>& buffer = buffers[key];
         const std::size_t requiredSize = value.size() + extraCapacity + 1;
@@ -136,7 +57,7 @@ namespace {
         }
 
         if (value != buffer.data()) {
-            std::fill(buffer.begin(), buffer.end(), '\0');
+            std::ranges::fill(buffer, '\0');
             value.copy(buffer.data(), value.size());
         }
         return buffer;
@@ -452,8 +373,7 @@ namespace {
             iconName = "node3d";
 
         const std::string cacheKey(iconName);
-        const auto cachedTexture = textureCache.find(cacheKey);
-        if (cachedTexture != textureCache.end())
+        if (const auto cachedTexture = textureCache.find(cacheKey); cachedTexture != textureCache.end())
             return cachedTexture->second;
 
         const auto texture = getIconTexture(
@@ -471,9 +391,8 @@ namespace {
         std::unordered_map<std::string, ResourceID>& textureIDs,
         std::unordered_map<std::string, unsigned int>& textureCache
     ) {
-        static const std::string cacheKey = "visibility";
-        const auto cachedTexture = textureCache.find(cacheKey);
-        if (cachedTexture != textureCache.end())
+        static constexpr std::string cacheKey = "visibility";
+        if (const auto cachedTexture = textureCache.find(cacheKey); cachedTexture != textureCache.end())
             return cachedTexture->second;
 
         const auto texture = getIconTexture(
@@ -901,7 +820,7 @@ void Editor::renderUi() {
 
                 if (saved) {
                     try {
-                        launchPlaytest(this->m_activeProjectRoot);
+                        Platform::launchPlaytest(this->m_activeProjectRoot);
                     } catch (const std::exception &error) {
                         reportPlaytestError(error);
                     }
@@ -954,6 +873,7 @@ void Editor::renderUi() {
     if (ImGui::Begin("Scene")) {
         renderSceneView();
     }
+
     ImGui::End();
 
     ImGui::Begin("Files");
@@ -997,8 +917,7 @@ void Editor::saveEngineSettings() {
 }
 
 void Editor::createProject(const std::filesystem::path &parentFolder, const std::string &projectName) {
-    const std::filesystem::path projectFolder =
-        std::filesystem::absolute(parentFolder / projectName).lexically_normal();
+    const std::filesystem::path projectFolder = std::filesystem::absolute(parentFolder / projectName).lexically_normal();
     const Util::Directory directory{projectFolder};
 
     ResourceDirectories::getRawFolder(projectFolder);
