@@ -34,6 +34,32 @@ Scene::Scene() {
     );
 }
 
+template<class... Ts> struct overload : Ts... { using Ts::operator()...; };
+template<class... Ts> overload(Ts...) -> overload<Ts...>;
+
+void Scene::processNodeRequests() {
+    std::vector<NodeRequest> requests;
+    requests.swap(m_nodeRequests);
+
+    for (const NodeRequest& request : requests) {
+        std::visit(overload{
+            [this](const NodeDeleteRequest& r) {
+                const auto* node = findNode(r.id);
+                if (!node)
+                    return;
+
+                if (node == m_root.get()) {
+                    Util::Log::warning("Cannot delete the scene root");
+                    return;
+                }
+
+                if (Node* parent = node->getParent())
+                    parent->removeChild(node);
+            }
+        }, request);
+    }
+}
+
 Scene::~Scene() {
     m_root.reset();
     m_eventBus_.unsubscribeOwner(this);

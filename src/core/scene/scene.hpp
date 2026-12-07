@@ -9,6 +9,14 @@
 #include "core/util/util.hpp"
 #include "core/util/event_bus.hpp"
 
+struct NodeDeleteRequest {
+    std::int64_t id;
+};
+
+using NodeRequest = std::variant<
+    NodeDeleteRequest
+>;
+
 class Scene {
 private:
     Util::EventBus m_eventBus_;
@@ -17,6 +25,8 @@ private:
     Lighting m_lighting;
     std::vector<UIElement> m_uiElements;
     ResourceManager m_resourceManager;
+
+    std::vector<NodeRequest> m_nodeRequests;
 
 public:
     Scene();
@@ -29,6 +39,12 @@ public:
             this->m_root->setScene(this);
         }
     }
+
+    void requestNodeAction(const NodeRequest request) {
+        m_nodeRequests.push_back(request);
+    }
+
+    void processNodeRequests();
 
     Node* getRoot() const { return this->m_root.get(); }
     LuaEngine& lua() { return m_lua_; }

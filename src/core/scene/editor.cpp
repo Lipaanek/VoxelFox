@@ -466,7 +466,9 @@ namespace {
         }
 
         if (ImGui::BeginPopupContextItem("##nodeContextMenu", ImGuiPopupFlags_MouseButtonRight)) {
-            if (ImGui::MenuItem("Delete")) {}
+            if (ImGui::MenuItem("Delete")) {
+                node->getScene()->requestNodeAction( NodeDeleteRequest { node->getInstanceId() } );
+            }
             if (ImGui::MenuItem("Rename")) {}
             if (ImGui::MenuItem("Add Child Node")) {}
 

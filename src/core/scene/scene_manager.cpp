@@ -25,6 +25,7 @@ void SceneManager::update(const float dt) {
 
 void SceneManager::render() {
     if (this->m_currentScene) {
+        this->m_currentScene->processNodeRequests();
         const FrameRenderData data = m_collector.collect(*m_currentScene, m_window, m_camera);
         m_renderer.render(data, *this->m_currentScene);
     }
