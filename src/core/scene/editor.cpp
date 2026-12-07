@@ -381,8 +381,8 @@ namespace {
 
         ImGui::SameLine();
 
-        const float iconSize = 16.0f;
-        const float buttonSize = 20.0f;
+        constexpr float iconSize = 16.0f;
+        constexpr float buttonSize = 20.0f;
 
         // Node icon
         ImGui::Image(iconTexture, ImVec2(iconSize, iconSize));
@@ -401,13 +401,22 @@ namespace {
         const float textWidth = buttonX - textStartX - 4.0f;
 
         // Node name
-        if (ImGui::Selectable(
+        const bool nodeClicked = ImGui::Selectable(
             node->getName().c_str(),
             node == selectedNode,
             ImGuiSelectableFlags_None,
             ImVec2(textWidth, buttonSize)
-        )) {
+        );
+        if (nodeClicked || ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
             selectedNode = node;
+        }
+
+        if (ImGui::BeginPopupContextItem("##nodeContextMenu", ImGuiPopupFlags_MouseButtonRight)) {
+            if (ImGui::MenuItem("Delete")) {}
+            if (ImGui::MenuItem("Rename")) {}
+            if (ImGui::MenuItem("Add Child Node")) {}
+
+            ImGui::EndPopup();
         }
 
         // Visibility button
@@ -555,6 +564,15 @@ void Editor::renderSceneView() {
         ),
         true
     );
+
+    if (ImGui::BeginPopupContextWindow(
+            "##sceneContextMenu",
+            ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems
+        )) {
+        if (ImGui::MenuItem("Create Node")) {}
+
+        ImGui::EndPopup();
+    }
 }
 
 void Editor::renderProjectSettingsWindow() {
