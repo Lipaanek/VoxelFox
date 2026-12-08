@@ -26,6 +26,8 @@ public:
         const std::filesystem::path& projectRoot,
         std::unordered_map<std::string, std::vector<char>>& textInputBuffers
     ) = 0;
+
+    virtual std::string processImport(const std::filesystem::path& projectRoot) = 0;
 };
 
 class Editor : public Environment {
@@ -50,6 +52,8 @@ private:
 
     std::vector<std::unique_ptr<EditorImportPanel>> m_importPanels;
     std::size_t m_selectedImportPanel = 0;
+    std::string m_importStatus;
+    bool m_importFailed = false;
 
     std::string m_projectHubFolder;
     std::string m_projectHubName = "New Game Project";

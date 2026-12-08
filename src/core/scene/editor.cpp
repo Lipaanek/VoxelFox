@@ -489,6 +489,20 @@ namespace {
         ImGui::PopID();
     }
 
+    std::filesystem::path requireImportSource(
+        const std::string& path,
+        const char* description
+    ) {
+        if (path.empty())
+            throw std::runtime_error(std::format("{} file is required.", description));
+
+        const std::filesystem::path source = std::filesystem::absolute(path).lexically_normal();
+        if (!std::filesystem::is_regular_file(source))
+            throw std::runtime_error(std::format("{} file does not exist: {}", description, source.string()));
+
+        return source;
+    }
+
     class MeshImportPanel final : public EditorImportPanel {
     public:
         [[nodiscard]] const char* displayName() const override {
@@ -528,6 +542,60 @@ namespace {
             );
         }
 
+        std::string processImport(const std::filesystem::path& projectRoot) override {
+            if (projectRoot.empty())
+                throw std::runtime_error("Open or create a project before importing.");
+
+            const std::filesystem::path objectSource = requireImportSource(m_objectPath, "OBJ");
+            std::optional<std::filesystem::path> materialSource;
+
+            if (!m_materialPath.empty())
+                materialSource = requireImportSource(m_materialPath, "MTL");
+
+            const Util::Directory meshDirectory = ResourceDirectories::getTypeFolder(projectRoot, "meshes");
+            std::vector<std::pair<std::filesystem::path, std::filesystem::path>> filesToCopy;
+
+            const auto queueCopy = [&](const std::filesystem::path& source) {
+                const std::filesystem::path destination = (meshDirectory.path() / source.filename()).lexically_normal();
+                if (source == destination)
+                    return;
+
+                const auto queued = std::find_if(
+                    filesToCopy.begin(),
+                    filesToCopy.end(),
+                    [&destination](const auto& file) {
+                        return file.second == destination;
+                    }
+                );
+                if (queued != filesToCopy.end()) {
+                    if (queued->first == source)
+                        return;
+                    throw std::runtime_error(std::format(
+                        "Multiple model files have the same name: {}",
+                        destination.filename().string()
+                    ));
+                }
+
+                if (std::filesystem::exists(destination))
+                    throw std::runtime_error(std::format(
+                        "A file with this name already exists in .engine/meshes: {}",
+                        destination.filename().string()
+                    ));
+
+                filesToCopy.emplace_back(source, destination);
+            };
+
+            queueCopy(objectSource);
+            if (materialSource)
+                queueCopy(*materialSource);
+
+            for (const auto& [source, destination] : filesToCopy) {
+                ResourceDirectories::copyFile(source.string(), destination.string());
+            }
+
+            return "Model files copied to .engine/meshes.";
+        }
+
     private:
         std::string m_objectPath;
         std::string m_materialPath;
@@ -563,6 +631,10 @@ namespace {
                 static_cast<int>(std::size(imageFilters)),
                 "Image files"
             );
+        }
+
+        std::string processImport(const std::filesystem::path&) override {
+            throw std::runtime_error("Texture import is not implemented yet.");
         }
 
     private:
@@ -853,10 +925,8 @@ void Editor::renderProjectHub() {
                 }
             }
         }
-
         ImGui::EndGroup();
     }
-
     ImGui::End();
 }
 
@@ -868,17 +938,21 @@ void Editor::renderImportManagerWindow() {
             if (m_selectedImportPanel >= m_importPanels.size())
                 m_selectedImportPanel = 0;
 
-            if (ImGui::BeginCombo(
-                "Import type",
-                m_importPanels[m_selectedImportPanel]->displayName()
-            )) {
+            if (ImGui::BeginCombo("Import type", m_importPanels[m_selectedImportPanel]->displayName())) {
                 for (std::size_t i = 0; i < m_importPanels.size(); ++i) {
                     ImGui::PushID(static_cast<int>(i));
+
                     const bool selected = i == m_selectedImportPanel;
-                    if (ImGui::Selectable(m_importPanels[i]->displayName(), selected))
+
+                    if (ImGui::Selectable(m_importPanels[i]->displayName(), selected)) {
                         m_selectedImportPanel = i;
+                        m_importStatus.clear();
+                        m_importFailed = false;
+                    }
+
                     if (selected)
                         ImGui::SetItemDefaultFocus();
+
                     ImGui::PopID();
                 }
                 ImGui::EndCombo();
@@ -889,6 +963,27 @@ void Editor::renderImportManagerWindow() {
                 m_activeProjectRoot,
                 m_textInputBuffers
             );
+        }
+
+        ImGui::Separator();
+        if (!m_importPanels.empty() && ImGui::Button("Import", ImVec2(-1.0f, 0.0f))) {
+            m_importStatus.clear();
+            m_importFailed = false;
+            try {
+                m_importStatus = m_importPanels[m_selectedImportPanel]->processImport(
+                    m_activeProjectRoot
+                );
+            } catch (const std::exception& error) {
+                m_importStatus = std::format("Import failed: {}", error.what());
+                m_importFailed = true;
+                Util::Log::error(m_importStatus);
+            }
+        }
+        if (!m_importStatus.empty()) {
+            const ImVec4 statusColor = m_importFailed
+                ? ImVec4(1.0f, 0.35f, 0.35f, 1.0f)
+                : ImVec4(0.35f, 0.9f, 0.45f, 1.0f);
+            ImGui::TextColored(statusColor, "%s", m_importStatus.c_str());
         }
     }
 
