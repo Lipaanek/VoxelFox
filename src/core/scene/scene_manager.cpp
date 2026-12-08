@@ -7,6 +7,7 @@ SceneManager::SceneManager(Window& window, Renderer& renderer, Camera& camera)
 void SceneManager::setScene(std::unique_ptr<Scene> scene) {
     m_currentScene = std::move(scene);
     m_firstSceneRun = true;
+    m_warnedMissingRoot = false;
 }
 
 Scene* SceneManager::getCurrentScene() const {
@@ -25,6 +26,16 @@ void SceneManager::update(const float dt) {
 
 void SceneManager::render() {
     if (this->m_currentScene) {
+        if (this->m_currentScene->getRoot() == nullptr) {
+            if (!m_warnedMissingRoot) {
+                Util::Log::warning("Tried rendering scene with no root");
+                m_warnedMissingRoot = true;
+            }
+            
+            return;
+        }
+
+        m_warnedMissingRoot = false;
         this->m_currentScene->processNodeRequests();
         const FrameRenderData data = m_collector.collect(*m_currentScene, m_window, m_camera);
         m_renderer.render(data, *this->m_currentScene);

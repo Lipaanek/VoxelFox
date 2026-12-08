@@ -14,6 +14,7 @@ private:
     Camera& m_camera;
     FrameDataCollector m_collector {};
     bool m_firstSceneRun = false;
+    bool m_warnedMissingRoot = false;
 
 public:
     explicit SceneManager(Window& window, Renderer& renderer, Camera& camera);

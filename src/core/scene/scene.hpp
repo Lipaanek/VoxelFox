@@ -48,8 +48,8 @@ public:
         }
     }
 
-    void requestNodeAction(const NodeRequest request) {
-        m_nodeRequests.push_back(request);
+    void requestNodeAction(NodeRequest request) {
+        m_nodeRequests.push_back(std::move(request));
     }
 
     void processNodeRequests();

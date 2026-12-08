@@ -9,6 +9,7 @@
 #include <format>
 #include <filesystem>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -53,9 +54,13 @@ namespace {
         const std::size_t extraCapacity
     ) {
         std::vector<char>& buffer = buffers[key];
-        const std::size_t requiredSize = value.size() + extraCapacity + 1;
-        if (buffer.size() != requiredSize) {
-            buffer.assign(requiredSize, '\0');
+        const std::size_t minimumSize = value.size() + 1;
+        if (buffer.size() < minimumSize) {
+            const std::size_t requestedSize = minimumSize + extraCapacity;
+            const std::size_t grownSize = buffer.empty()
+                ? requestedSize
+                : buffer.size() * 2;
+            buffer.resize(std::max(requestedSize, grownSize), '\0');
         }
 
         if (value != buffer.data()) {
@@ -65,12 +70,7 @@ namespace {
         return buffer;
     }
 
-    bool inputString(
-        const char *label,
-        std::string &value,
-        std::unordered_map<std::string, std::vector<char>>& buffers,
-        const std::string& key
-    ) {
+    bool inputString(const char *label, std::string &value, std::unordered_map<std::string, std::vector<char>>& buffers, const std::string& key) {
         std::vector<char>& buffer = getTextInputBuffer(
             buffers,
             key,
@@ -87,11 +87,7 @@ namespace {
     }
 
     template<typename T>
-    void renderDropdown(
-        const char *label,
-        T &value,
-        const std::vector<FieldValue> &options
-    ) {
+    void renderDropdown(const char *label, T &value, const std::vector<FieldValue> &options) {
         auto getLabel = [](const T &v) -> std::string {
             if constexpr (std::is_same_v<T, std::string>)
                 return v;
@@ -375,7 +371,7 @@ namespace {
         return "node";
     }
 
-    std::optional<std::int64_t> renderSceneTreeMember(
+    bool renderSceneTreeMember(
         Node* node,
         Node*& selectedNode,
         ResourceManager& resourceManager,
@@ -384,13 +380,13 @@ namespace {
         const bool defaultOpen = false
     ) {
         if (!node)
-            return std::nullopt;
+            return false;
 
-        std::optional<std::int64_t> renameRequestedNodeId;
+        bool renameRequested = false;
         constexpr float buttonSize = 20.0f;
         const std::string itemId = std::to_string(node->getInstanceId());
 
-        EditorUI::TreeView::Item item {
+        const EditorUI::TreeView::Item item {
             .id = itemId,
             .label = node->getName().c_str(),
             .icon = getIconTexture(getNodeIconName(node), resourceManager, textureIDs, textureCache),
@@ -406,8 +402,10 @@ namespace {
                     if (ImGui::MenuItem("Delete")) {
                         node->getScene()->requestNodeAction(NodeDeleteRequest{node->getInstanceId()});
                     }
-                    if (ImGui::MenuItem("Rename"))
-                        renameRequestedNodeId = node->getInstanceId();
+                    if (ImGui::MenuItem("Rename")) {
+                        selectedNode = node;
+                        renameRequested = true;
+                    }
                     if (ImGui::MenuItem("Add Child Node")) {}
 
                     ImGui::EndPopup();
@@ -440,20 +438,136 @@ namespace {
 
         EditorUI::TreeView::draw(item, [&] {
             for (const auto& child : node->getChildren()) {
-                if (const auto childRenameRequest = renderSceneTreeMember(
+                if (renderSceneTreeMember(
                     child.get(),
                     selectedNode,
                     resourceManager,
                     textureIDs,
                     textureCache
-                )) {
-                    renameRequestedNodeId = childRenameRequest;
-                }
+                ))
+                    renameRequested = true;
             }
         });
 
-        return renameRequestedNodeId;
+        return renameRequested;
     }
+
+    void drawImportFilePath(
+        const char* id,
+        const char* label,
+        std::string& path,
+        const std::filesystem::path& projectRoot,
+        std::unordered_map<std::string, std::vector<char>>& textInputBuffers,
+        const char* dialogTitle,
+        const char* const* filters,
+        const int filterCount,
+        const char* filterDescription
+    ) {
+        ImGui::PushID(id);
+        ImGui::TextUnformatted(label);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(-106.0f);
+        inputString("##path", path, textInputBuffers, std::string("import.") + id);
+        ImGui::SameLine();
+
+        if (ImGui::Button("Browse...", ImVec2(100.0f, 0.0f))) {
+            const std::string initialPath = path.empty()
+                ? projectRoot.string()
+                : path;
+            const char* selectedPath = tinyfd_openFileDialog(
+                dialogTitle,
+                initialPath.c_str(),
+                filterCount,
+                filters,
+                filterDescription,
+                0
+            );
+            if (selectedPath != nullptr)
+                path = selectedPath;
+        }
+
+        ImGui::PopID();
+    }
+
+    class MeshImportPanel final : public EditorImportPanel {
+    public:
+        [[nodiscard]] const char* displayName() const override {
+            return "Mesh (OBJ)";
+        }
+
+        void drawOptions(
+            const std::filesystem::path& projectRoot,
+            std::unordered_map<std::string, std::vector<char>>& textInputBuffers
+        ) override {
+            ImGui::TextDisabled("Choose an OBJ file and, optionally, its MTL material file.");
+
+            static const char* objFilters[] = {"*.obj"};
+            drawImportFilePath(
+                "mesh.obj",
+                "OBJ file",
+                m_objectPath,
+                projectRoot,
+                textInputBuffers,
+                "Choose Wavefront OBJ File",
+                objFilters,
+                1,
+                "Wavefront OBJ"
+            );
+
+            static const char* materialFilters[] = {"*.mtl"};
+            drawImportFilePath(
+                "mesh.mtl",
+                "MTL file (optional)",
+                m_materialPath,
+                projectRoot,
+                textInputBuffers,
+                "Choose Wavefront MTL File",
+                materialFilters,
+                1,
+                "Wavefront MTL"
+            );
+        }
+
+    private:
+        std::string m_objectPath;
+        std::string m_materialPath;
+    };
+
+    class TextureImportPanel final : public EditorImportPanel {
+    public:
+        [[nodiscard]] const char* displayName() const override {
+            return "Texture";
+        }
+
+        void drawOptions(
+            const std::filesystem::path& projectRoot,
+            std::unordered_map<std::string, std::vector<char>>& textInputBuffers
+        ) override {
+            ImGui::TextDisabled("Choose an image file to import as a texture.");
+
+            static const char* imageFilters[] = {
+                "*.png",
+                "*.jpg",
+                "*.jpeg",
+                "*.bmp",
+                "*.tga"
+            };
+            drawImportFilePath(
+                "texture.image",
+                "Image file",
+                m_imagePath,
+                projectRoot,
+                textInputBuffers,
+                "Choose Texture Image",
+                imageFilters,
+                static_cast<int>(std::size(imageFilters)),
+                "Image files"
+            );
+        }
+
+    private:
+        std::string m_imagePath;
+    };
 
 
 }
@@ -470,6 +584,8 @@ Editor::Editor(
         .camera = camera,
         .uiRenderMode = UIRenderMode::Editor
     }) {
+    m_importPanels.emplace_back(std::make_unique<MeshImportPanel>());
+    m_importPanels.emplace_back(std::make_unique<TextureImportPanel>());
 
     inputSystem.setEditorDefaultBindings();
 
@@ -536,7 +652,7 @@ void Editor::renderSceneView() {
         return;
     }
 
-    const auto renameRequestedNodeId = renderSceneTreeMember(
+    const bool renameRequested = renderSceneTreeMember(
         scene->getRoot(),
         m_selectedNode,
         m_iconResourceManager,
@@ -554,10 +670,13 @@ void Editor::renderSceneView() {
         ImGui::EndPopup();
     }
 
-    if (renameRequestedNodeId) {
-        m_renameNodeId = *renameRequestedNodeId;
-        if (const Node* node = scene->findNode(m_renameNodeId))
-            m_renameNodeName = node->getName();
+    if (renameRequested) {
+        getTextInputBuffer(
+            m_textInputBuffers,
+            "scene.renameNodeName",
+            m_selectedNode->getName(),
+            4096
+        );
         ImGui::OpenPopup("Rename Node");
     }
 
@@ -573,12 +692,8 @@ void Editor::renderSceneView() {
 
     if (ImGui::BeginPopupModal("Rename Node", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::SetNextItemWidth(280.0f);
-        inputString(
-            "##nodeName",
-            m_renameNodeName,
-            m_textInputBuffers,
-            "scene.renameNodeName"
-        );
+        std::vector<char>& renameNodeNameBuffer = m_textInputBuffers["scene.renameNodeName"];
+        ImGui::InputText("##nodeName", renameNodeNameBuffer.data(), renameNodeNameBuffer.size());
         ImGui::SameLine();
 
         const GLuint checkTexture = getIconTexture(
@@ -592,14 +707,15 @@ void Editor::renderSceneView() {
             : ImGui::Button("OK", ImVec2(28.0f, 28.0f));
 
         if (confirmRename) {
-            scene->requestNodeAction(NodeRenameRequest{.id = m_renameNodeId, .name = m_renameNodeName});
-            m_renameNodeId = 0;
+            scene->requestNodeAction(NodeRenameRequest{
+                .id = m_selectedNode->getInstanceId(),
+                .name = renameNodeNameBuffer.data()
+            });
             ImGui::CloseCurrentPopup();
         }
 
         ImGui::SameLine();
         if (ImGui::Button("Cancel")) {
-            m_renameNodeId = 0;
             ImGui::CloseCurrentPopup();
         }
 
@@ -731,7 +847,7 @@ void Editor::renderProjectHub() {
                     loadProject(path);
                     this->m_showProjectHub = false;
                     this->m_projectHubError.clear();
-                } catch (const std::exception &error) {
+                } catch (const std::exception& error) {
                     this->m_projectHubError = error.what();
                     Util::Log::error(std::format("Failed to open project: {}", error.what()));
                 }
@@ -739,6 +855,41 @@ void Editor::renderProjectHub() {
         }
 
         ImGui::EndGroup();
+    }
+
+    ImGui::End();
+}
+
+void Editor::renderImportManagerWindow() {
+    if (ImGui::Begin("Import Manager", &m_showImportManager)) {
+        if (m_importPanels.empty()) {
+            ImGui::TextDisabled("No importers are registered.");
+        } else {
+            if (m_selectedImportPanel >= m_importPanels.size())
+                m_selectedImportPanel = 0;
+
+            if (ImGui::BeginCombo(
+                "Import type",
+                m_importPanels[m_selectedImportPanel]->displayName()
+            )) {
+                for (std::size_t i = 0; i < m_importPanels.size(); ++i) {
+                    ImGui::PushID(static_cast<int>(i));
+                    const bool selected = i == m_selectedImportPanel;
+                    if (ImGui::Selectable(m_importPanels[i]->displayName(), selected))
+                        m_selectedImportPanel = i;
+                    if (selected)
+                        ImGui::SetItemDefaultFocus();
+                    ImGui::PopID();
+                }
+                ImGui::EndCombo();
+            }
+
+            ImGui::Separator();
+            m_importPanels[m_selectedImportPanel]->drawOptions(
+                m_activeProjectRoot,
+                m_textInputBuffers
+            );
+        }
     }
 
     ImGui::End();
@@ -773,6 +924,9 @@ void Editor::renderUi() {
     if (this->m_showEngineSettings)
         this->renderEngineSettingsWindow();
 
+    if (this->m_showImportManager)
+        this->renderImportManagerWindow();
+
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("File")) {
             if (ImGui::MenuItem("Save Project")) {
@@ -803,6 +957,10 @@ void Editor::renderUi() {
                         reportPlaytestError(error);
                     }
                 }
+            }
+
+            if (ImGui::MenuItem("Open Import Manager")) {
+                this->m_showImportManager = true;
             }
 
             if (ImGui::MenuItem("Project Hub")) {

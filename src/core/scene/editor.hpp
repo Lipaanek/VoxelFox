@@ -4,6 +4,7 @@
 #include "core/project_settings.hpp"
 
 #include <filesystem>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -15,6 +16,17 @@
 #include "nodes/node.hpp"
 
 class LuaScript;
+
+class EditorImportPanel {
+public:
+    virtual ~EditorImportPanel() = default;
+
+    [[nodiscard]] virtual const char* displayName() const = 0;
+    virtual void drawOptions(
+        const std::filesystem::path& projectRoot,
+        std::unordered_map<std::string, std::vector<char>>& textInputBuffers
+    ) = 0;
+};
 
 class Editor : public Environment {
 private:
@@ -33,14 +45,15 @@ private:
 
     bool m_showProjectSettings = false;
     bool m_showEngineSettings = false;
-
     bool m_showProjectHub = true;
+    bool m_showImportManager = false;
+
+    std::vector<std::unique_ptr<EditorImportPanel>> m_importPanels;
+    std::size_t m_selectedImportPanel = 0;
+
     std::string m_projectHubFolder;
     std::string m_projectHubName = "New Game Project";
     std::string m_projectHubError;
-
-    std::int64_t m_renameNodeId = 0;
-    std::string m_renameNodeName;
 
     void createProject(const std::filesystem::path& parentFolder, const std::string& projectName);
     void renderProjectHub();
@@ -65,6 +78,8 @@ public:
     void loadProject(const std::string &filePath);
 
 protected:
+    void renderImportManagerWindow();
+
     void renderUi() override;
 
     // Methods for rendering specific windows

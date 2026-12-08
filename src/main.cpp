@@ -15,7 +15,6 @@
 #include "core/scene/scene_manager.hpp"
 #include "core/scene/editor.hpp"
 #include "core/util/util.hpp"
-#include "scene/demo_scene.hpp"
 
 namespace {
     struct CommandLineOptions {
@@ -69,6 +68,10 @@ int main(const int argc, char* argv[]) {
 
     // To make sure the dir exists
     Util::Directory dir { Util::getAPPDATADir() };
+    if (!std::filesystem::exists(Util::getAPPDATADir() / "editor.cfg")) {
+        Util::File f = dir.file("editor.cfg");
+        f.writeText("# VoxelFox engine settings");
+    }
 
     EngineSettings::loadEngineSettings(Util::getAPPDATADir() / "editor.cfg");
 
@@ -137,7 +140,7 @@ int main(const int argc, char* argv[]) {
         });
     }
 
-    auto scene = createDemoScene();
+    auto scene = std::make_unique<Scene>();
     if (!scene)
         return 1;
 
