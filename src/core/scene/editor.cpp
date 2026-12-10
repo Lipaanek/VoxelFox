@@ -26,6 +26,7 @@
 #include "core/input/input_system.hpp"
 #include "core/file_system/voxelfox_file_handler.hpp"
 #include "core/resources/resource_directories.hpp"
+#include "core/resources/resource_saver.hpp"
 #include "core/resources/resource_types/texture_resource.hpp"
 #include "core/scripting/lua_script.hpp"
 #include "core/util/util.hpp"
@@ -512,14 +513,15 @@ namespace {
         [[nodiscard]] bool hasOverwriteConflicts(
             const std::filesystem::path& projectRoot
         ) const override {
-            const auto filesToCopy = getFilesToCopy(projectRoot);
-            return std::any_of(
-                filesToCopy.begin(),
-                filesToCopy.end(),
-                [](const auto& file) {
-                    return std::filesystem::exists(file.second);
-                }
-            );
+            const ImportPlan plan = getImportPlan(projectRoot);
+            return std::filesystem::exists(plan.resourceFile)
+                || std::any_of(
+                    plan.filesToCopy.begin(),
+                    plan.filesToCopy.end(),
+                    [](const auto& file) {
+                        return std::filesystem::exists(file.second);
+                    }
+                );
         }
 
         void drawOptions(
@@ -559,9 +561,15 @@ namespace {
             const std::filesystem::path& projectRoot,
             const bool overwriteExisting
         ) override {
-            const auto filesToCopy = getFilesToCopy(projectRoot);
+            const ImportPlan plan = getImportPlan(projectRoot);
 
-            for (const auto& file : filesToCopy) {
+            if (!overwriteExisting && std::filesystem::exists(plan.resourceFile))
+                throw std::runtime_error(std::format(
+                    "A mesh resource with this name already exists: {}",
+                    plan.resourceFile.filename().string()
+                ));
+
+            for (const auto& file : plan.filesToCopy) {
                 const auto& destination = file.second;
                 if (!overwriteExisting && std::filesystem::exists(destination))
                     throw std::runtime_error(std::format(
@@ -570,7 +578,7 @@ namespace {
                     ));
             }
 
-            for (const auto& [source, destination] : filesToCopy) {
+            for (const auto& [source, destination] : plan.filesToCopy) {
                 ResourceDirectories::copyFile(
                     source.string(),
                     destination.string(),
@@ -578,11 +586,19 @@ namespace {
                 );
             }
 
-            return "Model files copied to .engine/meshes.";
+            ResourceSaver::saveMesh(plan.objectFile, plan.materialFile);
+            return "Model files imported and mesh resource saved.";
         }
 
     private:
-        std::vector<std::pair<std::filesystem::path, std::filesystem::path>> getFilesToCopy(
+        struct ImportPlan {
+            std::vector<std::pair<std::filesystem::path, std::filesystem::path>> filesToCopy;
+            std::filesystem::path objectFile;
+            std::filesystem::path materialFile;
+            std::filesystem::path resourceFile;
+        };
+
+        ImportPlan getImportPlan(
             const std::filesystem::path& projectRoot
         ) const {
             if (projectRoot.empty())
@@ -595,21 +611,28 @@ namespace {
                 materialSource = requireImportSource(m_materialPath, "MTL");
 
             const Util::Directory meshDirectory = ResourceDirectories::getTypeFolder(projectRoot, "meshes");
-            std::vector<std::pair<std::filesystem::path, std::filesystem::path>> filesToCopy;
+            ImportPlan plan {
+                .filesToCopy = {},
+                .objectFile = (meshDirectory.path() / objectSource.filename()).lexically_normal(),
+                .materialFile = materialSource
+                    ? (meshDirectory.path() / materialSource->filename()).lexically_normal()
+                    : std::filesystem::path {},
+                .resourceFile = ResourceDirectories::getTypeFolder(projectRoot, "raw").path()
+                    / (objectSource.stem().string() + ".mesh")
+            };
 
-            const auto queueCopy = [&](const std::filesystem::path& source) {
-                const std::filesystem::path destination = (meshDirectory.path() / source.filename()).lexically_normal();
+            const auto queueCopy = [&](const std::filesystem::path& source, const std::filesystem::path& destination) {
                 if (source == destination)
                     return;
 
                 const auto queued = std::find_if(
-                    filesToCopy.begin(),
-                    filesToCopy.end(),
+                    plan.filesToCopy.begin(),
+                    plan.filesToCopy.end(),
                     [&destination](const auto& file) {
                         return file.second == destination;
                     }
                 );
-                if (queued != filesToCopy.end()) {
+                if (queued != plan.filesToCopy.end()) {
                     if (queued->first == source)
                         return;
                     throw std::runtime_error(std::format(
@@ -618,14 +641,14 @@ namespace {
                     ));
                 }
 
-                filesToCopy.emplace_back(source, destination);
+                plan.filesToCopy.emplace_back(source, destination);
             };
 
-            queueCopy(objectSource);
+            queueCopy(objectSource, plan.objectFile);
             if (materialSource)
-                queueCopy(*materialSource);
+                queueCopy(*materialSource, plan.materialFile);
 
-            return filesToCopy;
+            return plan;
         }
 
         std::string m_objectPath;
@@ -1038,10 +1061,7 @@ void Editor::renderImportManagerWindow() {
             nullptr,
             ImGuiWindowFlags_None
         )) {
-            ImGui::TextWrapped(
-                "One or more selected files already exist in .engine/meshes. "
-                "Do you want to overwrite them?"
-            );
+            ImGui::TextWrapped("Imported files or the mesh resource already exist. Do you want to overwrite them?");
             ImGui::Separator();
             if (ImGui::Button("Overwrite")) {
                 runImport(true);

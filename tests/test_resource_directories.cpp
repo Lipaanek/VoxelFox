@@ -1,6 +1,9 @@
 #include "catch_amalgamated.hpp"
 
+#include "core/file_system/voxelfox_file_handler.hpp"
+#include "core/project_settings.hpp"
 #include "core/resources/resource_directories.hpp"
+#include "core/resources/resource_saver.hpp"
 
 #include <chrono>
 #include <filesystem>
@@ -44,6 +47,13 @@ namespace {
 
     private:
         std::filesystem::path m_previousPath;
+    };
+
+    class ProjectRootGuard {
+    public:
+        ~ProjectRootGuard() {
+            ProjectSettings::setProjectRoot({});
+        }
     };
 }
 
@@ -99,4 +109,29 @@ TEST_CASE("ResourceDirectories rejects resource folder names that escape the eng
 
     CHECK_THROWS(ResourceDirectories::getTypeFolder(projectRoot, "../outside"));
     CHECK_FALSE(std::filesystem::exists(temporaryDirectory.path() / "outside"));
+}
+
+TEST_CASE("ResourceSaver writes imported OBJ and MTL paths to the mesh resource") {
+    TemporaryDirectory temporaryDirectory("voxelfox_resource_saver_");
+    ProjectRootGuard projectRootGuard;
+    const auto projectRoot = temporaryDirectory.path() / "project";
+    ProjectSettings::setProjectRoot(projectRoot);
+
+    const auto objectFile = projectRoot / ".engine" / "meshes" / "model.obj";
+    const auto materialFile = projectRoot / ".engine" / "meshes" / "model.mtl";
+    ResourceSaver::saveMesh(objectFile, materialFile);
+
+    const auto resourceFile = projectRoot / ".engine" / "raw" / "model.mesh";
+    REQUIRE(std::filesystem::exists(resourceFile));
+
+    Document document = VoxelFoxFileHandler::readFile(Util::File(resourceFile));
+    Section* section = VoxelFoxFileHandler::getSection(document, "Data");
+    REQUIRE(section != nullptr);
+
+    const Field* objectField = VoxelFoxFileHandler::getField(*section, "obj");
+    const Field* materialField = VoxelFoxFileHandler::getField(*section, "mat");
+    REQUIRE(objectField != nullptr);
+    REQUIRE(materialField != nullptr);
+    CHECK(std::get<std::string>(objectField->fieldValue.value) == objectFile.string());
+    CHECK(std::get<std::string>(materialField->fieldValue.value) == materialFile.string());
 }

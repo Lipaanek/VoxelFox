@@ -16,23 +16,27 @@ namespace ResourceSaver {
             return;
         }
 
+        const MeshAssetRefs& refs = res->getRefs();
+        saveMesh(refs.objectFile, refs.materialFile);
+    }
+
+    void saveMesh(const std::filesystem::path& objectFile, const std::filesystem::path& materialFile) {
         const auto projectRoot = ProjectSettings::get<std::string>("runtime/project.path");
         if (!projectRoot || projectRoot->empty()) {
             Util::Log::error("Cannot save mesh resource without an active project");
             return;
         }
 
-        const MeshAssetRefs& refs = res->getRefs();
-        const std::string fileName = std::filesystem::path(refs.objectFile).stem().string();
+        const std::string fileName = objectFile.stem().string();
         if (fileName.empty()) {
             Util::Log::error("Cannot save mesh resource without an OBJ file path");
             return;
         }
 
         Document doc {};
-        auto section = VoxelFoxFileHandler::addSection(doc, "Data");
-        VoxelFoxFileHandler::addField(section, { .name = "obj", .fieldValue = { refs.objectFile } });
-        VoxelFoxFileHandler::addField(section, { .name = "mat", .fieldValue = { refs.materialFile } });
+        Section& section = VoxelFoxFileHandler::addSection(doc, "Data");
+        VoxelFoxFileHandler::addField(section, { .name = "obj", .fieldValue = { objectFile.string() } });
+        VoxelFoxFileHandler::addField(section, { .name = "mat", .fieldValue = { materialFile.string() } });
 
         VoxelFoxFileHandler::writeFile(
             Util::File {
