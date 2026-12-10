@@ -509,6 +509,19 @@ namespace {
             return "Mesh (OBJ)";
         }
 
+        [[nodiscard]] bool hasOverwriteConflicts(
+            const std::filesystem::path& projectRoot
+        ) const override {
+            const auto filesToCopy = getFilesToCopy(projectRoot);
+            return std::any_of(
+                filesToCopy.begin(),
+                filesToCopy.end(),
+                [](const auto& file) {
+                    return std::filesystem::exists(file.second);
+                }
+            );
+        }
+
         void drawOptions(
             const std::filesystem::path& projectRoot,
             std::unordered_map<std::string, std::vector<char>>& textInputBuffers
@@ -542,7 +555,36 @@ namespace {
             );
         }
 
-        std::string processImport(const std::filesystem::path& projectRoot) override {
+        std::string processImport(
+            const std::filesystem::path& projectRoot,
+            const bool overwriteExisting
+        ) override {
+            const auto filesToCopy = getFilesToCopy(projectRoot);
+
+            for (const auto& file : filesToCopy) {
+                const auto& destination = file.second;
+                if (!overwriteExisting && std::filesystem::exists(destination))
+                    throw std::runtime_error(std::format(
+                        "A file with this name already exists in .engine/meshes: {}",
+                        destination.filename().string()
+                    ));
+            }
+
+            for (const auto& [source, destination] : filesToCopy) {
+                ResourceDirectories::copyFile(
+                    source.string(),
+                    destination.string(),
+                    overwriteExisting
+                );
+            }
+
+            return "Model files copied to .engine/meshes.";
+        }
+
+    private:
+        std::vector<std::pair<std::filesystem::path, std::filesystem::path>> getFilesToCopy(
+            const std::filesystem::path& projectRoot
+        ) const {
             if (projectRoot.empty())
                 throw std::runtime_error("Open or create a project before importing.");
 
@@ -576,12 +618,6 @@ namespace {
                     ));
                 }
 
-                if (std::filesystem::exists(destination))
-                    throw std::runtime_error(std::format(
-                        "A file with this name already exists in .engine/meshes: {}",
-                        destination.filename().string()
-                    ));
-
                 filesToCopy.emplace_back(source, destination);
             };
 
@@ -589,14 +625,9 @@ namespace {
             if (materialSource)
                 queueCopy(*materialSource);
 
-            for (const auto& [source, destination] : filesToCopy) {
-                ResourceDirectories::copyFile(source.string(), destination.string());
-            }
-
-            return "Model files copied to .engine/meshes.";
+            return filesToCopy;
         }
 
-    private:
         std::string m_objectPath;
         std::string m_materialPath;
     };
@@ -633,7 +664,11 @@ namespace {
             );
         }
 
-        std::string processImport(const std::filesystem::path&) override {
+        [[nodiscard]] bool hasOverwriteConflicts(const std::filesystem::path&) const override {
+            return false;
+        }
+
+        std::string processImport(const std::filesystem::path&, bool) override {
             throw std::runtime_error("Texture import is not implemented yet.");
         }
 
@@ -931,6 +966,21 @@ void Editor::renderProjectHub() {
 }
 
 void Editor::renderImportManagerWindow() {
+    const auto runImport = [this](const bool overwriteExisting) {
+        m_importStatus.clear();
+        m_importFailed = false;
+        try {
+            m_importStatus = m_importPanels[m_selectedImportPanel]->processImport(
+                m_activeProjectRoot,
+                overwriteExisting
+            );
+        } catch (const std::exception& error) {
+            m_importStatus = std::format("Import failed: {}", error.what());
+            m_importFailed = true;
+            Util::Log::error(m_importStatus);
+        }
+    };
+
     if (ImGui::Begin("Import Manager", &m_showImportManager)) {
         if (m_importPanels.empty()) {
             ImGui::TextDisabled("No importers are registered.");
@@ -970,15 +1020,39 @@ void Editor::renderImportManagerWindow() {
             m_importStatus.clear();
             m_importFailed = false;
             try {
-                m_importStatus = m_importPanels[m_selectedImportPanel]->processImport(
-                    m_activeProjectRoot
-                );
+                const auto& importPanel = m_importPanels[m_selectedImportPanel];
+                if (importPanel->hasOverwriteConflicts(m_activeProjectRoot))
+                    ImGui::OpenPopup("Overwrite Imported Files?");
+                else
+                    runImport(false);
             } catch (const std::exception& error) {
                 m_importStatus = std::format("Import failed: {}", error.what());
                 m_importFailed = true;
                 Util::Log::error(m_importStatus);
             }
         }
+
+        ImGui::SetNextWindowSize(ImVec2(480.0f, 0.0f), ImGuiCond_Appearing);
+        if (ImGui::BeginPopupModal(
+            "Overwrite Imported Files?",
+            nullptr,
+            ImGuiWindowFlags_None
+        )) {
+            ImGui::TextWrapped(
+                "One or more selected files already exist in .engine/meshes. "
+                "Do you want to overwrite them?"
+            );
+            ImGui::Separator();
+            if (ImGui::Button("Overwrite")) {
+                runImport(true);
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel"))
+                ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+
         if (!m_importStatus.empty()) {
             const ImVec4 statusColor = m_importFailed
                 ? ImVec4(1.0f, 0.35f, 0.35f, 1.0f)
@@ -1002,6 +1076,7 @@ void Editor::loadProject(const std::string &filePath) {
     this->m_projectFileHandler = std::move(loaded);
     this->m_activeProjectPath = projectFilePath;
     this->m_activeProjectRoot = projectRoot;
+    ProjectSettings::setProjectRoot(projectRoot);
     initializeProjectSettings();
 
     Util::Log::log(std::format("Loaded project: {}", this->m_activeProjectPath.string()));
@@ -1154,6 +1229,7 @@ void Editor::createProject(const std::filesystem::path &parentFolder, const std:
     ResourceDirectories::getRawFolder(projectFolder);
     this->m_activeProjectPath = directory.file("project.vfp").path();
     this->m_activeProjectRoot = projectFolder;
+    ProjectSettings::setProjectRoot(projectFolder);
     saveProject();
     initializeProjectSettings();
 }

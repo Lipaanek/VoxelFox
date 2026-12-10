@@ -57,6 +57,7 @@ SRCS = \
 	src/core/renderer/vertex_array.cpp \
 	src/core/resources/resource_manager.cpp \
 	src/core/resources/resource_directories.cpp \
+	src/core/resources/resource_saver.cpp \
 	src/core/resources/resource_types/mesh_resource.cpp \
 	src/core/resources/resource_types/texture_resource.cpp \
 	src/core/renderer/mesh/mesh_renderer.cpp \

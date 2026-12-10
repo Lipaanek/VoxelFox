@@ -22,12 +22,18 @@ public:
     virtual ~EditorImportPanel() = default;
 
     [[nodiscard]] virtual const char* displayName() const = 0;
+    [[nodiscard]] virtual bool hasOverwriteConflicts(
+        const std::filesystem::path& projectRoot
+    ) const = 0;
     virtual void drawOptions(
         const std::filesystem::path& projectRoot,
         std::unordered_map<std::string, std::vector<char>>& textInputBuffers
     ) = 0;
 
-    virtual std::string processImport(const std::filesystem::path& projectRoot) = 0;
+    virtual std::string processImport(
+        const std::filesystem::path& projectRoot,
+        bool overwriteExisting
+    ) = 0;
 };
 
 class Editor : public Environment {

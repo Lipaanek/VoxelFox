@@ -90,6 +90,17 @@ namespace ProjectSettings {
             PrefixGroupSettingsChangedEvent(descriptor->s_registryName));
     }
 
+    void setProjectRoot(const std::filesystem::path& projectRoot) {
+        set("runtime/project.path", SettingsDescriptor {
+            .s_registryName = "runtime/project.path",
+            .s_sectionName = "",
+            .s_displayName = "",
+            .s_value = FieldValue { .value = projectRoot.string() },
+            .s_options = {},
+            .s_flags = SettingsFlags::None
+        });
+    }
+
     void loadProjectSettings(const std::filesystem::path& filepath) {
         ProjectFileHandler handler { ProjectFile { .file = Util::File(filepath) } };
         handler.load();
