@@ -20,7 +20,7 @@ public:
         }
 
         if (ImGui::BeginPopupModal(m_popupId.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-            renderContents(); // implemented by RenameNodePopup, CreateNodePopup, etc.
+            renderContents();
             ImGui::EndPopup();
         }
     }

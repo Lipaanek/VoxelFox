@@ -1,7 +1,6 @@
 #include "editor_application.hpp"
 
 #include <memory>
-#include <stdexcept>
 
 #include "core/input/input_system.hpp"
 #include "core/resources/resource_types/mesh_resource.hpp"
