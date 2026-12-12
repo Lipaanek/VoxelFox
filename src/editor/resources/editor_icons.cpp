@@ -12,6 +12,7 @@
 #include <unordered_map>
 
 #include "../../core/resources/resource_types/texture_resource.hpp"
+#include "nodes/voxel.hpp"
 
 namespace {
     TextureID loadIcon(std::string_view iconName) {
@@ -38,6 +39,8 @@ namespace {
             return "voxel_model";
         if (typeid(*node) == typeid(Node3D))
             return "node3d";
+        if (typeid(*node) == typeid(Voxel))
+            return "voxel";
         return "node";
     }
 }

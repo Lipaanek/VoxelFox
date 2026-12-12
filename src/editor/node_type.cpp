@@ -48,7 +48,7 @@ const std::array nodeTypes {
         SceneNodeType::Voxel,
         "Voxel",
         SceneNodeType::MeshInstance3D,
-        "node",
+        "voxel",
         &createNode<Voxel>
     },
     SceneNodeTypeInfo {
