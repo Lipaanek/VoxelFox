@@ -6,6 +6,10 @@
 #include "imgui.h"
 
 class Panel {
+private:
+    std::string m_title;
+    ImGuiWindowFlags m_windowFlags;
+
 public:
     explicit Panel(
         std::string title,
@@ -17,10 +21,12 @@ public:
 
     virtual void render() {
         ImGui::Begin(m_title.c_str(), nullptr, m_windowFlags);
+
+        renderPanel();
+
         ImGui::End();
     }
 
-private:
-    std::string m_title;
-    ImGuiWindowFlags m_windowFlags;
+protected:
+    virtual void renderPanel() = 0;
 };

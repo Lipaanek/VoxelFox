@@ -96,6 +96,8 @@ SRCS = \
 	src/core/file_system/file_system_filtering.cpp \
 	src/editor/editor_application.cpp \
 	src/editor/panels/editor_dock_layout.cpp \
+	src/editor/panels/scene_panel.cpp \
+	src/editor/panels/files_panel.cpp \
 
 OBJS = $(SRCS:src/%.cpp=$(OBJDIR)/%.o)
 

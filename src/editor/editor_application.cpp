@@ -9,6 +9,8 @@
 #include "core/util/util.hpp"
 #include "nodes/mesh_instance_3d.hpp"
 #include "nodes/node3d.hpp"
+#include "panels/files_panel.hpp"
+#include "panels/scene_panel.hpp"
 
 EditorApplication::EditorApplication(
     SceneManager &sceneManager,
@@ -28,8 +30,8 @@ EditorApplication::EditorApplication(
 
     inputSystem.setEditorDefaultBindings();
 
-    m_panels.emplace_back(std::make_unique<Panel>("Scene"));
-    m_panels.emplace_back(std::make_unique<Panel>("Files"));
+    m_panels.emplace_back(std::make_unique<ScenePanel>());
+    m_panels.emplace_back(std::make_unique<FilesPanel>());
 
     m_editorScripts.emplace_back(std::make_unique<LuaScript>(m_luaEngine));
 
