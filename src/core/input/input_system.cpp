@@ -167,24 +167,24 @@ void InputSystem::mouseButtonCallback(GLFWwindow* window, int button, int action
     }
 }
 
-void InputSystem::cursorPosCallback(GLFWwindow* window, double xpos, double ypos) {
+void InputSystem::cursorPosCallback(GLFWwindow* window, double xPos, double yPos) {
     auto* context = static_cast<WindowCallbackContext*>(glfwGetWindowUserPointer(window));
     InputSystem* self = context ? context->inputSystem : nullptr;
     if (!self)
         return;
 
-    self->m_mouseDelta.x += static_cast<float>(xpos - self->m_lastMouseX);
-    self->m_mouseDelta.y += static_cast<float>(ypos - self->m_lastMouseY);
-    self->m_lastMouseX = xpos;
-    self->m_lastMouseY = ypos;
+    self->m_mouseDelta.x += static_cast<float>(xPos - self->m_lastMouseX);
+    self->m_mouseDelta.y += static_cast<float>(yPos - self->m_lastMouseY);
+    self->m_lastMouseX = xPos;
+    self->m_lastMouseY = yPos;
 }
 
-void InputSystem::scrollCallback(GLFWwindow* window, double xoffset, double yoffset) {
+void InputSystem::scrollCallback(GLFWwindow* window, double xOffset, double yOffset) {
     auto* context = static_cast<WindowCallbackContext*>(glfwGetWindowUserPointer(window));
     InputSystem* self = context ? context->inputSystem : nullptr;
     if (!self)
         return;
 
-    self->m_scrollDelta.x += static_cast<float>(xoffset);
-    self->m_scrollDelta.y += static_cast<float>(yoffset);
+    self->m_scrollDelta.x += static_cast<float>(xOffset);
+    self->m_scrollDelta.y += static_cast<float>(yOffset);
 }

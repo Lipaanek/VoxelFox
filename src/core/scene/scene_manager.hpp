@@ -12,7 +12,11 @@ private:
     std::unique_ptr<Scene> m_currentScene = nullptr;
     Renderer& m_renderer;
     Camera& m_camera;
+
+    ResourceManager m_resourceManager {};
+
     FrameDataCollector m_collector {};
+
     bool m_firstSceneRun = false;
     bool m_warnedMissingRoot = false;
 
@@ -24,7 +28,9 @@ public:
     [[nodiscard]] Scene* getCurrentScene() const;
     void update(float dt);
 
-    void render();
+    ResourceManager& getResourceManager() {
+        return m_resourceManager;
+    }
 
-    void render() const;
+    void render();
 };

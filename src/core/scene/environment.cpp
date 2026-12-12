@@ -8,29 +8,19 @@
 #include "../scene/scene.hpp"
 #include "../scene/scene_manager.hpp"
 
-Environment::Environment(EnvironmentObjects objects)
-    : m_sceneManager(objects.sceneManager), m_window(objects.window), m_inputSystem(objects.inputSystem),
-      m_uiRenderer(objects.window), m_camera(objects.camera), m_uiRenderMode(objects.uiRenderMode),
-      m_luaApiRegistry(std::move(objects.luaApiRegistry)) {
+Environment::Environment(const EnvironmentObjects &objects)
+    : m_sceneManager(objects.s_sceneManager), m_window(objects.s_window), m_inputSystem(objects.s_inputSystem),
+      m_camera(objects.s_camera),
+      m_luaRegistry(objects.s_luaRegistry) {
     m_luaEngine.registerApiBindings(
-        m_luaApiRegistry,
+        m_luaRegistry,
         {
             .camera = &m_camera,
             .inputSystem = &m_inputSystem,
-            .inputMapScope = m_uiRenderMode == UIRenderMode::Editor
-                ? InputMapScope::Editor
-                : InputMapScope::Runtime,
+            .inputMapScope = objects.s_inputMapScope,
             .eventBus = &m_eventBus
         }
     );
-}
-
-Camera& Environment::getCamera() {
-    return m_camera;
-}
-
-const Camera& Environment::getCamera() const {
-    return m_camera;
 }
 
 void Environment::update(const float dt) {
@@ -39,19 +29,12 @@ void Environment::update(const float dt) {
 
 void Environment::render() {
     m_sceneManager.render();
-    if (m_uiRenderMode == UIRenderMode::Editor)
-        renderUi();
-
-    if (Scene* scene = m_sceneManager.getCurrentScene())
-        m_uiRenderer.renderRuntimeUI(scene->getUIElements(), m_uiRenderMode);
-
-    endUI();
 }
 
 void Environment::setScene(std::unique_ptr<Scene> scene) const {
     if (scene)
         scene->lua().registerApiBindings(
-            m_luaApiRegistry,
+            m_luaRegistry,
             {
                 .camera = &m_camera,
                 .inputSystem = &m_inputSystem,
@@ -60,18 +43,4 @@ void Environment::setScene(std::unique_ptr<Scene> scene) const {
         );
 
     m_sceneManager.setScene(std::move(scene));
-}
-
-void Environment::beginUI() {
-    const UICaptureState capture = m_uiRenderer.begin();
-    m_inputSystem.setUICapture(capture.mouse, capture.keyboard);
-}
-
-void Environment::endUI() {
-    const UICaptureState capture = m_uiRenderer.end();
-    m_inputSystem.setUICapture(capture.mouse, capture.keyboard);
-}
-
-void Environment::renderUi() {
-
 }

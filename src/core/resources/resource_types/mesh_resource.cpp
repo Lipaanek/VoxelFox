@@ -21,6 +21,22 @@ bool MeshResource::setup(const MeshData& data) {
     return true;
 }
 
+bool MeshResource::loadFromFiles(const MeshAssetRefs& assetRefs) {
+    if (assetRefs.objectFile.empty()) {
+        Util::Log::error("MeshResource requires an OBJ file path");
+        return false;
+    }
+
+    ObjLoader loader;
+    const MeshData meshData = loader.load(assetRefs.objectFile, assetRefs.materialFile);
+    if (!setup(meshData))
+        return false;
+
+    m_assetRefs = assetRefs;
+    m_path = assetRefs.objectFile;
+    return true;
+}
+
 bool MeshResource::loadFromFile(const ResourceLoadInfo& loadInfo) {
     const auto* data = dynamic_cast<const MeshResourceLoadInfo*>(&loadInfo);
     if (!data) {
@@ -68,20 +84,14 @@ bool MeshResource::loadFromFile(const ResourceLoadInfo& loadInfo) {
     const std::string objectFilePath = resolveAssetPath(*objFilePath);
     const std::string materialFilePath = resolveAssetPath(*matFilePath);
 
-    ObjLoader loader;
-
-    const MeshData meshData = loader.load(
-        objectFilePath,
-        materialFilePath
-    );
-
-    MeshAssetRefs refs {
+    const MeshAssetRefs refs {
         .objectFile = objectFilePath,
         .materialFile = materialFilePath
     };
 
-    this->m_assetRefs = std::move(refs);
-    this->m_path = data->s_resourcePath;
+    if (!loadFromFiles(refs))
+        return false;
 
-    return setup(meshData);
+    this->m_path = data->s_resourcePath;
+    return true;
 }

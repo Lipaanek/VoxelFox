@@ -42,13 +42,13 @@ bool ActionMap::isActive(
         return false;
 
     for (const Binding& b : it->second) {
-        switch (b.src) {
+        switch (b.s_src) {
             case InputSource::Key:
-                if (allowKeyboard && raw.heldKeys.contains(b.key))
+                if (allowKeyboard && raw.heldKeys.contains(b.s_key))
                     return true;
                 break;
             case InputSource::MouseButton:
-                if (allowMouse && raw.heldButtons.contains(b.button))
+                if (allowMouse && raw.heldButtons.contains(b.s_button))
                     return true;
                 break;
             case InputSource::MouseAxis:
@@ -72,13 +72,13 @@ bool ActionMap::isPressed(
         return false;
 
     for (const Binding& b : it->second) {
-        switch (b.src) {
+        switch (b.s_src) {
             case InputSource::Key:
-                if (allowKeyboard && raw.pressedKeys.contains(b.key))
+                if (allowKeyboard && raw.pressedKeys.contains(b.s_key))
                     return true;
                 break;
             case InputSource::MouseButton:
-                if (allowMouse && raw.pressedButtons.contains(b.button))
+                if (allowMouse && raw.pressedButtons.contains(b.s_button))
                     return true;
                 break;
             case InputSource::MouseAxis:
@@ -102,13 +102,13 @@ bool ActionMap::isReleased(
         return false;
 
     for (const Binding& b : it->second) {
-        switch (b.src) {
+        switch (b.s_src) {
             case InputSource::Key:
-                if (allowKeyboard && raw.releasedKeys.contains(b.key))
+                if (allowKeyboard && raw.releasedKeys.contains(b.s_key))
                     return true;
                 break;
             case InputSource::MouseButton:
-                if (allowMouse && raw.releasedButtons.contains(b.button))
+                if (allowMouse && raw.releasedButtons.contains(b.s_button))
                     return true;
                 break;
             case InputSource::MouseAxis:
@@ -132,14 +132,14 @@ float ActionMap::getAxis(
 
     float value = 0.0f;
     for (const Binding& b : it->second) {
-        switch (b.src) {
+        switch (b.s_src) {
             case InputSource::MouseAxis:
                 if (allowMouse)
-                    value += (b.axis == 0 ? raw.mouseDelta.x : raw.mouseDelta.y) * b.scale;
+                    value += (b.s_axis == 0 ? raw.mouseDelta.x : raw.mouseDelta.y) * b.s_scale;
                 break;
             case InputSource::ScrollAxis:
                 if (allowMouse)
-                    value += (b.axis == 0 ? raw.scrollDelta.x : raw.scrollDelta.y) * b.scale;
+                    value += (b.s_axis == 0 ? raw.scrollDelta.x : raw.scrollDelta.y) * b.s_scale;
                 break;
             case InputSource::Key:
             case InputSource::MouseButton:

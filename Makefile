@@ -48,7 +48,6 @@ SRCS = \
 	src/core/platform/windows/playtest_launcher.cpp \
 	src/core/scene/scene_manager.cpp \
 	src/core/scene/scene.cpp \
-	src/core/scene/editor.cpp \
 	src/core/scene/environment.cpp \
 	src/core/window/window.cpp \
 	src/core/renderer/shader.cpp \
@@ -95,6 +94,7 @@ SRCS = \
 	src/core/file_system/voxelfox_file_handler.cpp \
 	src/core/file_system/scene_file_handler.cpp \
 	src/core/file_system/file_system_filtering.cpp \
+	src/editor/editor_application.cpp \
 
 OBJS = $(SRCS:src/%.cpp=$(OBJDIR)/%.o)
 

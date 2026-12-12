@@ -1,0 +1,74 @@
+#include "editor_application.hpp"
+
+#include <memory>
+#include <stdexcept>
+
+#include "core/input/input_system.hpp"
+#include "core/resources/resource_types/mesh_resource.hpp"
+#include "core/scene/scene.hpp"
+#include "core/util/util.hpp"
+#include "nodes/mesh_instance_3d.hpp"
+#include "nodes/node3d.hpp"
+
+EditorApplication::EditorApplication(
+    SceneManager& sceneManager,
+    Window& window,
+    InputSystem& inputSystem,
+    Camera& camera
+)
+    : Environment({
+          .s_sceneManager = sceneManager,
+          .s_window = window,
+          .s_inputSystem = inputSystem,
+          .s_camera = camera,
+          .s_inputMapScope = InputMapScope::Editor
+      }),
+      m_editorContext(sceneManager, window, inputSystem, camera) {
+
+    inputSystem.setEditorDefaultBindings();
+
+    m_editorScripts.emplace_back(std::make_unique<LuaScript>(m_luaEngine));
+    auto& script = *m_editorScripts.back();
+    const auto scriptResult = script.setScript(
+        "assets/scripts/camera_inputs.lua",
+        {"editor"}
+    );
+    Util::Log::scriptLoadLog(scriptResult);
+    m_luaEngine.addScript(&script);
+    m_luaEngine.runReady();
+
+    auto scene = std::make_unique<Scene>();
+    auto root = std::make_unique<Node3D>("Root");
+
+    const MeshAssetRefs assetRefs {
+        .objectFile = R"(C:\Users\lipov\Downloads\Studanka2\Studanka2.obj)",
+        .materialFile = ""
+    };
+    
+    if (assetRefs.objectFile.empty()) {
+        Util::Log::error("Set the editor test mesh OBJ path before loading a mesh");
+    } else {
+        const auto meshResource = scene->getResourceManager().create<MeshResource>(
+            [&assetRefs](MeshResource& resource) {
+                return resource.loadFromFiles(assetRefs);
+            }
+        );
+        if (meshResource) {
+            auto mesh = std::make_unique<MeshInstance3D>("Test Mesh");
+            mesh->setMesh(meshResource->getID());
+            root->addChild(std::move(mesh));
+        }
+    }
+
+    scene->setRoot(std::move(root));
+    setScene(std::move(scene));
+}
+
+void EditorApplication::update(const float dt) {
+    Environment::update(dt);
+    m_luaEngine.runUpdate(dt);
+}
+
+void EditorApplication::render() {
+    Environment::render();
+}

@@ -13,8 +13,8 @@
 #include "core/scene/environment.hpp"
 #include "core/window/window.hpp"
 #include "core/scene/scene_manager.hpp"
-#include "core/scene/editor.hpp"
 #include "core/util/util.hpp"
+#include "editor/editor_application.hpp"
 
 namespace {
     struct CommandLineOptions {
@@ -124,7 +124,7 @@ int main(const int argc, char* argv[]) {
     std::unique_ptr<Environment> currentEnvironment;
 
     if (options.mode == "--editor") {
-        currentEnvironment = std::make_unique<Editor>(
+        currentEnvironment = std::make_unique<EditorApplication>(
             sceneManager,
             window,
             input,
@@ -132,19 +132,20 @@ int main(const int argc, char* argv[]) {
         );
     } else {
         currentEnvironment = std::make_unique<Environment>(EnvironmentObjects {
-            .sceneManager = sceneManager,
-            .window = window,
-            .inputSystem = input,
-            .camera = camera,
-            .uiRenderMode = UIRenderMode::Runtime
+            .s_sceneManager = sceneManager,
+            .s_window = window,
+            .s_inputSystem = input,
+            .s_camera = camera,
         });
     }
 
-    auto scene = std::make_unique<Scene>();
-    if (!scene)
-        return 1;
+    if (options.mode != "--editor") {
+        auto scene = std::make_unique<Scene>();
+        if (!scene)
+            return 1;
 
-    currentEnvironment->setScene(std::move(scene));
+        currentEnvironment->setScene(std::move(scene));
+    }
 
     double lastTime = glfwGetTime();
 
@@ -155,8 +156,6 @@ int main(const int argc, char* argv[]) {
 
         input.beginInput();
         window.update();
-
-        currentEnvironment->beginUI();
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 

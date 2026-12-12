@@ -39,6 +39,7 @@ public:
     MeshResource() = default;
 
     bool setup(const MeshData &data);
+    bool loadFromFiles(const MeshAssetRefs& assetRefs);
     bool loadFromFile(const ResourceLoadInfo& loadInfo) override;
 
     Buffer& getVBO() { return m_vbo; }

@@ -20,11 +20,6 @@ struct NodeRenameRequest {
     std::string name;
 };
 
-using NodeRequest = std::variant<
-    NodeDeleteRequest,
-    NodeRenameRequest
->;
-
 class Scene {
 private:
     Util::EventBus m_eventBus_;
@@ -33,8 +28,6 @@ private:
     Lighting m_lighting;
     std::vector<UIElement> m_uiElements;
     ResourceManager m_resourceManager;
-
-    std::vector<NodeRequest> m_nodeRequests;
 
 public:
     Scene();
@@ -47,12 +40,6 @@ public:
             this->m_root->setScene(this);
         }
     }
-
-    void requestNodeAction(NodeRequest request) {
-        m_nodeRequests.push_back(std::move(request));
-    }
-
-    void processNodeRequests();
 
     Node* getRoot() const { return this->m_root.get(); }
     LuaEngine& lua() { return m_lua_; }

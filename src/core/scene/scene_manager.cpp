@@ -36,7 +36,7 @@ void SceneManager::render() {
         }
 
         m_warnedMissingRoot = false;
-        this->m_currentScene->processNodeRequests();
+        
         const FrameRenderData data = m_collector.collect(*m_currentScene, m_window, m_camera);
         m_renderer.render(data, *this->m_currentScene);
     }
