@@ -8,20 +8,53 @@
 #include "editor/events/scene_events.hpp"
 #include "editor/resources/editor_icons.hpp"
 
+namespace {
+bool isAncestorOf(const Node* potentialAncestor, const Node* node) {
+    const Node* parent = node ? node->getParent() : nullptr;
+
+    while (parent) {
+        if (parent == potentialAncestor)
+            return true;
+
+        parent = parent->getParent();
+    }
+
+    return false;
+}
+}
+
 ScenePanel::ScenePanel(EditorContext& editorContext)
     : Panel("Scene"),
       m_editorContext(editorContext),
+      m_addNodePopup(editorContext),
       m_renamePopup(editorContext) {}
 
 void ScenePanel::renderPanel() {
     const auto* scene = m_editorContext.s_sceneManager.getCurrentScene();
-    if (!scene || !scene->getRoot()) {
+    const bool canAddNode = scene && scene->getRoot();
+
+    if (!canAddNode)
+        ImGui::BeginDisabled();
+
+    if (ImGui::Button("+"))
+        m_addNodePopup.open();
+
+    if (!canAddNode)
+        ImGui::EndDisabled();
+
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Add node");
+
+    ImGui::Separator();
+
+    if (!canAddNode) {
         ImGui::TextDisabled("No scene loaded");
     } else {
         Node* selectedNode = m_editorContext.s_selectionManager.selectedNode(*scene);
         drawNode(scene->getRoot(), selectedNode, true);
     }
 
+    m_addNodePopup.render();
     m_renamePopup.render();
 }
 
@@ -55,7 +88,7 @@ void ScenePanel::drawNode(Node* node, Node* selectedNode, const bool defaultOpen
 
             if (ImGui::MenuItem("Add Child")) {
                 m_editorContext.s_selectionManager.select(node->getInstanceId());
-                // TODO
+                m_addNodePopup.open();
             }
 
             if (ImGui::MenuItem("Delete")) {
@@ -65,6 +98,9 @@ void ScenePanel::drawNode(Node* node, Node* selectedNode, const bool defaultOpen
             ImGui::EndPopup();
         }
     };
+
+    if (isAncestorOf(node, selectedNode))
+        ImGui::SetNextItemOpen(true, ImGuiCond_Always);
 
     EditorUI::TreeView::draw(item, [this, node, selectedNode] {
         for (const auto& child : node->getChildren())

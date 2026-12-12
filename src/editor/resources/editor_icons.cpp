@@ -14,6 +14,21 @@
 #include "../../core/resources/resource_types/texture_resource.hpp"
 
 namespace {
+    TextureID loadIcon(std::string_view iconName) {
+        static std::unordered_map<std::string, TextureID> textureCache;
+        const std::string key(iconName);
+        if (const auto cached = textureCache.find(key); cached != textureCache.end())
+            return cached->second;
+
+        TextureResourceLoadInfo loadInfo;
+        loadInfo.s_resourcePath = std::format("assets/icons/{}.png", iconName);
+        const auto texture = i_iconResourceManager.load<TextureResource>(loadInfo);
+        const TextureID textureID = texture ? texture->getTextureID() : 0;
+
+        textureCache.emplace(key, textureID);
+        return textureID;
+    }
+
     std::string_view getNodeIconName(const Node* node) {
         if (typeid(*node) == typeid(MeshInstance3D))
             return "mesh_instance3d";
@@ -32,17 +47,12 @@ namespace EditorIcons {
         if (!node)
             return 0;
 
-        const std::string iconName(getNodeIconName(node));
-        static std::unordered_map<std::string, TextureID> textureCache;
-        if (const auto cached = textureCache.find(iconName); cached != textureCache.end())
-            return cached->second;
+        return loadIcon(getNodeIconName(node));
+    }
 
-        TextureResourceLoadInfo loadInfo;
-        loadInfo.s_resourcePath = std::format("assets/icons/{}.png", iconName);
-        const auto texture = i_iconResourceManager.load<TextureResource>(loadInfo);
-        const TextureID textureID = texture ? texture->getTextureID() : 0;
+    TextureID getIcon(const SceneNodeType nodeType) {
+        const SceneNodeTypeInfo* info = findSceneNodeTypeInfo(nodeType);
 
-        textureCache.emplace(iconName, textureID);
-        return textureID;
+        return info ? loadIcon(info->iconName) : loadIcon("node");
     }
 }

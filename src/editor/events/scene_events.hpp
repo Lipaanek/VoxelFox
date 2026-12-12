@@ -6,6 +6,7 @@
 #include <variant>
 
 #include "../../core/util/event_bus.hpp"
+#include "../node_type.hpp"
 
 struct DeleteNodeRequested final : Util::Event {
     explicit DeleteNodeRequested(const std::int64_t id) : nodeId(id) {}
@@ -20,6 +21,14 @@ struct RenameNodeRequested final : Util::Event {
     std::string name;
 };
 
+struct CreateNodeRequested final : Util::Event {
+    CreateNodeRequested(const std::int64_t parentNodeId, const SceneNodeType type)
+        : parentId(parentNodeId), nodeType(type) {}
+
+    std::int64_t parentId;
+    SceneNodeType nodeType;
+};
+
 struct DeleteNodeCommand {
     std::int64_t id;
 };
@@ -29,4 +38,9 @@ struct RenameNodeCommand {
     std::string name;
 };
 
-using PendingCommand = std::variant<DeleteNodeCommand, RenameNodeCommand>;
+struct CreateNodeCommand {
+    std::int64_t parentId;
+    SceneNodeType nodeType;
+};
+
+using PendingCommand = std::variant<DeleteNodeCommand, RenameNodeCommand, CreateNodeCommand>;

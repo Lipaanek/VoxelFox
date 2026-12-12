@@ -37,7 +37,6 @@ void MeshRenderer::render(const FrameRenderData& frameData, Scene& scene) {
     // Group 3D objects by meshes
     for (const auto& [meshID, transform, color] : frameData.objects3D) {
         if (meshID == 0) {
-            Util::Log::error("MeshRenderer: mesh instance has no resource assigned");
             continue;
         }
 

@@ -6,8 +6,10 @@
 #include <variant>
 
 #include "../editor_context.hpp"
+#include "../node_type.hpp"
 #include "../../core/util/event_bus.hpp"
 #include "../../core/util/util.hpp"
+#include "../../nodes/node.hpp"
 
 EditorCommandDispatcher::EditorCommandDispatcher(EditorContext& ctx)
     : m_editorCtx(ctx) {
@@ -30,6 +32,17 @@ EditorCommandDispatcher::EditorCommandDispatcher(EditorContext& ctx)
         },
         this
     );
+
+    m_editorCtx.s_eventBus.subscribe<CreateNodeRequested>(
+        "editor.node.create_request",
+        [this](const CreateNodeRequested& request) {
+            m_pendingCommands.emplace_back(CreateNodeCommand {
+                .parentId = request.parentId,
+                .nodeType = request.nodeType
+            });
+        },
+        this
+    );
 }
 
 EditorCommandDispatcher::~EditorCommandDispatcher() {
@@ -45,8 +58,8 @@ void EditorCommandDispatcher::processCommands() {
     pending.swap(m_pendingCommands);
 
     for (const PendingCommand& command : pending) {
-        std::visit([scene](const auto& cmd) {
-            using T = std::decay_t<decltype(cmd)>;
+        std::visit([scene, this]<typename T0>(const T0& cmd) {
+            using T = std::decay_t<T0>;
 
             if constexpr (std::is_same_v<T, DeleteNodeCommand>) {
                 const Node* node = scene->findNode(cmd.id);
@@ -66,6 +79,25 @@ void EditorCommandDispatcher::processCommands() {
                 } else {
                     Util::Log::warning("Cannot rename node: it no longer exists");
                 }
+            } else if constexpr (std::is_same_v<T, CreateNodeCommand>) {
+                Node* parent = scene->findNode(cmd.parentId);
+                if (!parent) {
+                    Util::Log::warning("Cannot create node: parent no longer exists");
+                    return;
+                }
+
+                std::unique_ptr<Node> node = createSceneNode(cmd.nodeType);
+                if (!node) {
+                    Util::Log::warning("Cannot create node: unsupported node type");
+                    return;
+                }
+
+                const std::int64_t createdNodeId = node->getInstanceId();
+                parent->addChild(std::move(node));
+                m_editorCtx.s_selectionManager.select(createdNodeId);
+
+                Util::Log::log("Node was added to a scene");
+                m_editorCtx.s_sceneManager.getCurrentScene()->printTree();
             }
         }, command);
     }

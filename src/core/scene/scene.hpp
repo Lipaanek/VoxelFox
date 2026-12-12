@@ -67,4 +67,6 @@ public:
     const Lighting& getLighting() const {
         return this->m_lighting;
     }
+
+    void printTree();
 };

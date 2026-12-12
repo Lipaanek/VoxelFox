@@ -169,6 +169,11 @@ MeshData VoxelModel::buildMeshData() const {
 }
 
 void VoxelModel::bake() {
+    if (m_voxelPositions.empty()) {
+        this->m_status = ModelStatus::Baked;
+        return;
+    }
+
     const MeshData meshData = buildMeshData();
 
     if (auto* scene = getScene()) {

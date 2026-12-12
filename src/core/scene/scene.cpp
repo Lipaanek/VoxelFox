@@ -1,5 +1,6 @@
 #include "scene.hpp"
 
+#include <iostream>
 #include <utility>
 
 #include "../events/node_events.hpp"
@@ -43,4 +44,42 @@ std::vector<UIElement>& Scene::getUIElements() {
 
 const std::vector<UIElement>& Scene::getUIElements() const {
     return m_uiElements;
+}
+
+void Scene::printTree() {
+    if (!m_root) {
+        Util::Log::log("Scene is empty");
+        return;
+    }
+
+    auto printNode = [&](auto&& self, const Node* node,
+                         const std::string& prefix, const bool isLast) -> void {
+        std::cout << prefix
+                  << (isLast ? "└── " : "├── ")
+                  << node->getName() << '\n';
+
+        const auto& children = node->getChildren();
+
+        for (size_t i = 0; i < children.size(); ++i) {
+            self(
+                self,
+                children[i].get(),
+                prefix + (isLast ? "    " : "│   "),
+                i == children.size() - 1
+            );
+        }
+    };
+
+    std::cout << m_root->getName() << '\n';
+
+    const auto& children = m_root->getChildren();
+
+    for (size_t i = 0; i < children.size(); ++i) {
+        printNode(
+            printNode,
+            children[i].get(),
+            "",
+            i == children.size() - 1
+        );
+    }
 }

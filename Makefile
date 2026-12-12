@@ -99,8 +99,10 @@ SRCS = \
 	src/editor/panels/scene_panel.cpp \
 	src/editor/panels/files_panel.cpp \
 	src/editor/resources/editor_icons.cpp \
+	src/editor/node_type.cpp \
 	src/editor/commands/editor_command_dispatcher.cpp \
 	src/editor/popups/rename_popup.cpp \
+	src/editor/popups/add_node_popup.cpp \
 
 
 OBJS = $(SRCS:src/%.cpp=$(OBJDIR)/%.o)
