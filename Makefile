@@ -98,6 +98,7 @@ SRCS = \
 	src/editor/panels/editor_dock_layout.cpp \
 	src/editor/panels/scene_panel.cpp \
 	src/editor/panels/files_panel.cpp \
+	src/editor/resources/editor_icons.cpp \
 
 OBJS = $(SRCS:src/%.cpp=$(OBJDIR)/%.o)
 

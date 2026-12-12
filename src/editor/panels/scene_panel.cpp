@@ -1,6 +1,50 @@
 #include "scene_panel.hpp"
 
-ScenePanel::ScenePanel()
-    : Panel("Scene") {}
+#include <string>
 
-void ScenePanel::renderPanel() {}
+#include "core/editor_ui/tree_view.hpp"
+#include "core/scene/scene.hpp"
+#include "editor/editor_context.hpp"
+#include "editor/resources/editor_icons.hpp"
+
+ScenePanel::ScenePanel(EditorContext& editorContext)
+    : Panel("Scene"),
+      m_editorContext(editorContext) {}
+
+void ScenePanel::renderPanel() {
+    const auto* scene = m_editorContext.s_sceneManager.getCurrentScene();
+    if (!scene || !scene->getRoot()) {
+        ImGui::TextDisabled("No scene loaded");
+        return;
+    }
+
+    Node* selectedNode = m_editorContext.s_selectionManager.selectedNode(*scene);
+    drawNode(scene->getRoot(), selectedNode, true);
+}
+
+void ScenePanel::drawNode(
+    Node* node,
+    Node* selectedNode,
+    const bool defaultOpen
+) {
+    if (!node)
+        return;
+
+    const std::string itemId = std::to_string(node->getInstanceId());
+    const EditorUI::TreeView::Item item {
+        .id = itemId,
+        .label = node->getName().c_str(),
+        .icon = EditorIcons::getIcon(node),
+        .hasChildren = node->hasChildren(),
+        .selected = node == selectedNode,
+        .defaultOpen = defaultOpen,
+        .onSelect = [this, node] {
+            m_editorContext.s_selectionManager.select(node->getInstanceId());
+        }
+    };
+
+    EditorUI::TreeView::draw(item, [this, node, selectedNode] {
+        for (const auto& child : node->getChildren())
+            drawNode(child.get(), selectedNode);
+    });
+}
