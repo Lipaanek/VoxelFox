@@ -5,6 +5,7 @@
 #include "core/editor_ui/tree_view.hpp"
 #include "core/scene/scene.hpp"
 #include "editor/editor_context.hpp"
+#include "editor/events/scene_events.hpp"
 #include "editor/resources/editor_icons.hpp"
 
 ScenePanel::ScenePanel(EditorContext& editorContext)
@@ -22,11 +23,7 @@ void ScenePanel::renderPanel() {
     drawNode(scene->getRoot(), selectedNode, true);
 }
 
-void ScenePanel::drawNode(
-    Node* node,
-    Node* selectedNode,
-    const bool defaultOpen
-) {
+void ScenePanel::drawNode(Node* node, Node* selectedNode, const bool defaultOpen) {
     if (!node)
         return;
 
@@ -40,6 +37,20 @@ void ScenePanel::drawNode(
         .defaultOpen = defaultOpen,
         .onSelect = [this, node] {
             m_editorContext.s_selectionManager.select(node->getInstanceId());
+        },
+        .drawContextMenu = [this, node] {
+            if (!ImGui::BeginPopupContextItem("##NodeContextMenu", ImGuiPopupFlags_MouseButtonRight)) {
+                return;
+            }
+
+            ImGui::TextUnformatted(node->getName().c_str());
+            ImGui::Separator();
+
+            if (ImGui::MenuItem("Delete")) {
+                m_editorContext.s_eventBus.emit("editor.node.delete_request", DeleteNodeRequested { node->getInstanceId() });
+            }
+
+            ImGui::EndPopup();
         }
     };
 

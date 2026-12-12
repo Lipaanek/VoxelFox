@@ -26,7 +26,8 @@ EditorApplication::EditorApplication(
           .s_inputMapScope = InputMapScope::Editor
       }),
       m_uiRenderer(window),
-      m_editorContext(sceneManager, window, inputSystem, camera) {
+      m_editorContext(sceneManager, window, inputSystem, camera, m_eventBus),
+      m_editorCommandDispatcher(m_editorContext) {
 
     inputSystem.setEditorDefaultBindings();
 
@@ -77,6 +78,7 @@ EditorApplication::EditorApplication(
 void EditorApplication::update(const float dt) {
     Environment::update(dt);
     m_luaEngine.runUpdate(dt);
+    m_editorCommandDispatcher.processCommands();
 }
 
 void EditorApplication::render() {

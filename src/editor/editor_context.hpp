@@ -13,6 +13,8 @@ struct EditorContext {
     InputSystem& s_input;
     Camera& s_camera;
 
-    EditorContext(SceneManager& sceneManager, Window& window, InputSystem& input, Camera& camera)
-        : s_sceneManager(sceneManager), s_window(window), s_input(input), s_camera(camera) {}
+    Util::EventBus& s_eventBus;
+
+    EditorContext(SceneManager& sceneManager, Window& window, InputSystem& input, Camera& camera, Util::EventBus& eventBus)
+        : s_sceneManager(sceneManager), s_window(window), s_input(input), s_camera(camera), s_eventBus(eventBus) {}
 };

@@ -11,15 +11,6 @@
 #include "core/util/util.hpp"
 #include "core/util/event_bus.hpp"
 
-struct NodeDeleteRequest {
-    std::int64_t id;
-};
-
-struct NodeRenameRequest {
-    std::int64_t id;
-    std::string name;
-};
-
 class Scene {
 private:
     Util::EventBus m_eventBus_;

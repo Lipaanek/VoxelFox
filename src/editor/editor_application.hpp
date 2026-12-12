@@ -4,6 +4,7 @@
 
 #include "core/scripting/lua_script.hpp"
 #include "editor_context.hpp"
+#include "commands/editor_command_dispatcher.hpp"
 #include "core/scene/environment.hpp"
 #include "panels/editor_dock_layout.hpp"
 #include "panels/panel.hpp"
@@ -14,8 +15,9 @@ private:
     std::vector<std::unique_ptr<LuaScript>> m_editorScripts {};
 
     UIRenderer m_uiRenderer;
-
     EditorContext m_editorContext;
+
+    EditorCommandDispatcher m_editorCommandDispatcher;
 
     // Panels
     EditorDockLayout m_dockLayout {};

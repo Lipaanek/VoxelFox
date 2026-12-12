@@ -10,7 +10,7 @@ public:
     void select(std::int64_t nodeId) { m_selectedNodeId = nodeId; }
     void clear() { m_selectedNodeId.reset(); }
 
-    Node* selectedNode(const Scene& scene) const {
+    [[nodiscard]] Node* selectedNode(const Scene& scene) const {
         if (m_selectedNodeId) {
             return scene.findNode(m_selectedNodeId.value());
         }
