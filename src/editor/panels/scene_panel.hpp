@@ -1,6 +1,7 @@
 #pragma once
 
 #include "panel.hpp"
+#include "../popups/rename_popup.hpp"
 
 class EditorContext;
 class Node;
@@ -14,6 +15,7 @@ protected:
 
 private:
     EditorContext& m_editorContext;
+    RenamePopup m_renamePopup;
 
     void drawNode(Node* node, Node* selectedNode, bool defaultOpen = false);
 };

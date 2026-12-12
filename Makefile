@@ -100,6 +100,8 @@ SRCS = \
 	src/editor/panels/files_panel.cpp \
 	src/editor/resources/editor_icons.cpp \
 	src/editor/commands/editor_command_dispatcher.cpp \
+	src/editor/popups/rename_popup.cpp \
+
 
 OBJS = $(SRCS:src/%.cpp=$(OBJDIR)/%.o)
 

@@ -1,5 +1,9 @@
 #include "editor_command_dispatcher.hpp"
 
+#include <memory>
+#include <type_traits>
+#include <variant>
+
 #include "../editor_context.hpp"
 #include "../../core/util/event_bus.hpp"
 #include "../../core/util/util.hpp"
@@ -11,6 +15,17 @@ EditorCommandDispatcher::EditorCommandDispatcher(EditorContext& ctx)
         "editor.node.delete_request",
         [this](const DeleteNodeRequested& request) {
             m_pendingCommands.emplace_back(DeleteNodeCommand { .id = request.nodeId });
+        },
+        this
+    );
+
+    m_editorCtx.s_eventBus.subscribe<RenameNodeRequested>(
+        "editor.node.rename_request",
+        [this](const RenameNodeRequested& request) {
+            m_pendingCommands.emplace_back(RenameNodeCommand {
+                .id = request.nodeId,
+                .name = request.name
+            });
         },
         this
     );
@@ -45,8 +60,11 @@ void EditorCommandDispatcher::processCommands() {
                 if (Node* parent = node->getParent())
                     parent->removeChild(node);
             } else if constexpr (std::is_same_v<T, RenameNodeCommand>) {
-                if (Node* node = scene->findNode(cmd.id))
+                if (Node* node = scene->findNode(cmd.id)) {
                     node->setName(cmd.name);
+                } else {
+                    Util::Log::warning("Cannot rename node: it no longer exists");
+                }
             }
         }, command);
     }

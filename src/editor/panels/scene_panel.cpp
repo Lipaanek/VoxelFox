@@ -10,17 +10,19 @@
 
 ScenePanel::ScenePanel(EditorContext& editorContext)
     : Panel("Scene"),
-      m_editorContext(editorContext) {}
+      m_editorContext(editorContext),
+      m_renamePopup(editorContext) {}
 
 void ScenePanel::renderPanel() {
     const auto* scene = m_editorContext.s_sceneManager.getCurrentScene();
     if (!scene || !scene->getRoot()) {
         ImGui::TextDisabled("No scene loaded");
-        return;
+    } else {
+        Node* selectedNode = m_editorContext.s_selectionManager.selectedNode(*scene);
+        drawNode(scene->getRoot(), selectedNode, true);
     }
 
-    Node* selectedNode = m_editorContext.s_selectionManager.selectedNode(*scene);
-    drawNode(scene->getRoot(), selectedNode, true);
+    m_renamePopup.render();
 }
 
 void ScenePanel::drawNode(Node* node, Node* selectedNode, const bool defaultOpen) {
@@ -45,6 +47,16 @@ void ScenePanel::drawNode(Node* node, Node* selectedNode, const bool defaultOpen
 
             ImGui::TextUnformatted(node->getName().c_str());
             ImGui::Separator();
+
+            if (ImGui::MenuItem("Rename")) {
+                m_editorContext.s_selectionManager.select(node->getInstanceId());
+                m_renamePopup.open();
+            }
+
+            if (ImGui::MenuItem("Add Child")) {
+                m_editorContext.s_selectionManager.select(node->getInstanceId());
+                // TODO
+            }
 
             if (ImGui::MenuItem("Delete")) {
                 m_editorContext.s_eventBus.emit("editor.node.delete_request", DeleteNodeRequested { node->getInstanceId() });
