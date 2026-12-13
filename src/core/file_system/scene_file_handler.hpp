@@ -9,19 +9,20 @@
 using SceneFileValue = FieldValue;
 
 struct SceneSection {
-    std::string s_name;
-    std::unordered_map<std::string, SceneFileValue> s_properties;
+        std::string s_name;
+        std::unordered_map<std::string, SceneFileValue> s_properties;
 };
 
 using SceneFile = std::vector<SceneSection>;
 
 class SceneFileHandler {
 private:
-    Util::File m_file;
+        Util::File m_file;
 
 public:
-    explicit SceneFileHandler(Util::File file);
+        explicit SceneFileHandler(Util::File file);
 
-    [[nodiscard]] SceneFile read() const;
-    void write(const SceneFile& scene) const;
+        [[nodiscard]] SceneFile read() const;
+
+        void write(const SceneFile &scene) const;
 };

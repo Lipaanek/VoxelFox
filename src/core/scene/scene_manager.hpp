@@ -8,29 +8,32 @@
 
 class SceneManager {
 private:
-    Window& m_window;
-    std::unique_ptr<Scene> m_currentScene = nullptr;
-    Renderer& m_renderer;
-    Camera& m_camera;
+        Window &m_window;
+        std::unique_ptr<Scene> m_currentScene = nullptr;
+        Renderer &m_renderer;
+        Camera &m_camera;
 
-    ResourceManager m_resourceManager {};
+        ResourceManager m_resourceManager{};
 
-    FrameDataCollector m_collector {};
+        FrameDataCollector m_collector{};
 
-    bool m_firstSceneRun = false;
-    bool m_warnedMissingRoot = false;
+        bool m_firstSceneRun = false;
+        bool m_warnedMissingRoot = false;
 
 public:
-    explicit SceneManager(Window& window, Renderer& renderer, Camera& camera);
-    ~SceneManager() = default;
+        explicit SceneManager(Window &window, Renderer &renderer, Camera &camera);
 
-    void setScene(std::unique_ptr<Scene> scene);
-    [[nodiscard]] Scene* getCurrentScene() const;
-    void update(float dt);
+        ~SceneManager() = default;
 
-    ResourceManager& getResourceManager() {
-        return m_resourceManager;
-    }
+        void setScene(std::unique_ptr<Scene> scene);
 
-    void render();
+        [[nodiscard]] Scene *getCurrentScene() const;
+
+        void update(float dt);
+
+        ResourceManager &getResourceManager() {
+                return m_resourceManager;
+        }
+
+        void render();
 };

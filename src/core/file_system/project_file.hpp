@@ -13,6 +13,6 @@ using ProjectSection = std::unordered_map<std::string, VariableValue>;
 using ProjectFileEnvironment = std::unordered_map<std::string, ProjectSection>;
 
 struct ProjectFile {
-    Util::File file;
-    ProjectFileEnvironment environment {};
+        Util::File file;
+        ProjectFileEnvironment environment{};
 };

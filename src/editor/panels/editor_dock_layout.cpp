@@ -4,49 +4,49 @@
 #include "imgui_internal.h"
 
 void EditorDockLayout::render() const {
-    const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(viewport->WorkPos);
-    ImGui::SetNextWindowSize(viewport->WorkSize);
-    ImGui::SetNextWindowViewport(viewport->ID);
+        const ImGuiViewport *viewport = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(viewport->WorkPos);
+        ImGui::SetNextWindowSize(viewport->WorkSize);
+        ImGui::SetNextWindowViewport(viewport->ID);
 
-    constexpr ImGuiWindowFlags hostWindowFlags =
-        ImGuiWindowFlags_NoTitleBar
-        | ImGuiWindowFlags_NoCollapse
-        | ImGuiWindowFlags_NoResize
-        | ImGuiWindowFlags_NoMove
-        | ImGuiWindowFlags_NoDocking
-        | ImGuiWindowFlags_NoBringToFrontOnFocus
-        | ImGuiWindowFlags_NoNavFocus
-        | ImGuiWindowFlags_NoBackground;
+        constexpr ImGuiWindowFlags hostWindowFlags =
+                        ImGuiWindowFlags_NoTitleBar
+                        | ImGuiWindowFlags_NoCollapse
+                        | ImGuiWindowFlags_NoResize
+                        | ImGuiWindowFlags_NoMove
+                        | ImGuiWindowFlags_NoDocking
+                        | ImGuiWindowFlags_NoBringToFrontOnFocus
+                        | ImGuiWindowFlags_NoNavFocus
+                        | ImGuiWindowFlags_NoBackground;
 
-    ImGui::Begin("##EditorDockSpaceHost", nullptr, hostWindowFlags);
-    const ImGuiID dockSpaceId = ImGui::GetID("Engine DockSpace");
+        ImGui::Begin("##EditorDockSpaceHost", nullptr, hostWindowFlags);
+        const ImGuiID dockSpaceId = ImGui::GetID("Engine DockSpace");
 
-    if (ImGui::DockBuilderGetNode(dockSpaceId) == nullptr) {
-        ImGui::DockBuilderAddNode(dockSpaceId, ImGuiDockNodeFlags_DockSpace);
-        ImGui::DockBuilderSetNodeSize(dockSpaceId, viewport->WorkSize);
+        if (ImGui::DockBuilderGetNode(dockSpaceId) == nullptr) {
+                ImGui::DockBuilderAddNode(dockSpaceId, ImGuiDockNodeFlags_DockSpace);
+                ImGui::DockBuilderSetNodeSize(dockSpaceId, viewport->WorkSize);
 
-        ImGuiID left = 0;
-        ImGuiID main = dockSpaceId;
-        ImGui::DockBuilderSplitNode(main, ImGuiDir_Left, 0.20f, &left, &main);
+                ImGuiID left = 0;
+                ImGuiID main = dockSpaceId;
+                ImGui::DockBuilderSplitNode(main, ImGuiDir_Left, 0.15f, &left, &main);
 
-        ImGuiID scene = 0;
-        ImGuiID files = 0;
-        ImGui::DockBuilderSplitNode(left, ImGuiDir_Up, 0.50f, &scene, &files);
+                ImGuiID scene = 0;
+                ImGuiID files = 0;
+                ImGui::DockBuilderSplitNode(left, ImGuiDir_Up, 0.50f, &scene, &files);
 
-        ImGuiID properties = 0;
-        ImGui::DockBuilderSplitNode(main, ImGuiDir_Right, 0.25f, &properties, &main);
+                ImGuiID properties = 0;
+                ImGui::DockBuilderSplitNode(main, ImGuiDir_Right, 0.2f, &properties, &main);
 
-        ImGui::DockBuilderDockWindow("Scene", scene);
-        ImGui::DockBuilderDockWindow("Files", files);
-        ImGui::DockBuilderDockWindow("Properties", properties);
-        ImGui::DockBuilderFinish(dockSpaceId);
-    }
+                ImGui::DockBuilderDockWindow("Scene", scene);
+                ImGui::DockBuilderDockWindow("Files", files);
+                ImGui::DockBuilderDockWindow("Properties", properties);
+                ImGui::DockBuilderFinish(dockSpaceId);
+        }
 
-    ImGui::DockSpace(
-        dockSpaceId,
-        ImVec2(0.0f, 0.0f),
-        ImGuiDockNodeFlags_PassthruCentralNode
-    );
-    ImGui::End();
+        ImGui::DockSpace(
+                dockSpaceId,
+                ImVec2(0.0f, 0.0f),
+                ImGuiDockNodeFlags_PassthruCentralNode
+        );
+        ImGui::End();
 }

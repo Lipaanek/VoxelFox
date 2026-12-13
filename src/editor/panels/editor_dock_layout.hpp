@@ -2,5 +2,5 @@
 
 class EditorDockLayout {
 public:
-    void render() const;
+        void render() const;
 };

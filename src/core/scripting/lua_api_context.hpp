@@ -4,13 +4,14 @@
 
 class Camera;
 class InputSystem;
+
 namespace Util {
-    class EventBus;
+        class EventBus;
 }
 
 struct LuaApiContext {
-    Camera* camera = nullptr;
-    InputSystem* inputSystem = nullptr;
-    InputMapScope inputMapScope = InputMapScope::Runtime;
-    Util::EventBus* eventBus = nullptr;
+        Camera *camera = nullptr;
+        InputSystem *inputSystem = nullptr;
+        InputMapScope inputMapScope = InputMapScope::Runtime;
+        Util::EventBus *eventBus = nullptr;
 };

@@ -11,25 +11,26 @@
 
 class EditorApplication : public Environment {
 private:
-    std::vector<std::unique_ptr<Panel>> m_panels {};
-    std::vector<std::unique_ptr<LuaScript>> m_editorScripts {};
+        std::vector<std::unique_ptr<Panel> > m_panels{};
+        std::vector<std::unique_ptr<LuaScript> > m_editorScripts{};
 
-    UIRenderer m_uiRenderer;
-    EditorContext m_editorContext;
+        UIRenderer m_uiRenderer;
+        EditorContext m_editorContext;
 
-    EditorCommandDispatcher m_editorCommandDispatcher;
+        EditorCommandDispatcher m_editorCommandDispatcher;
 
-    // Panels
-    EditorDockLayout m_dockLayout {};
+        // Panels
+        EditorDockLayout m_dockLayout{};
 
 public:
-    EditorApplication(
-        SceneManager &sceneManager,
-        Window &window,
-        InputSystem &inputSystem,
-        Camera &camera
-    );
+        EditorApplication(
+                SceneManager &sceneManager,
+                Window &window,
+                InputSystem &inputSystem,
+                Camera &camera
+        );
 
-    void update(float dt) override;
-    void render() override;
+        void update(float dt) override;
+
+        void render() override;
 };

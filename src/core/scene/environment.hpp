@@ -14,36 +14,38 @@ class InputSystem;
 class Scene;
 
 struct EnvironmentObjects {
-    SceneManager& s_sceneManager;
-    Window& s_window;
-    InputSystem& s_inputSystem;
-    Camera& s_camera;
-    LuaApiRegistry s_luaRegistry = LuaApiRegistry::createDefault();
-    InputMapScope s_inputMapScope = InputMapScope::Runtime;
+        SceneManager &s_sceneManager;
+        Window &s_window;
+        InputSystem &s_inputSystem;
+        Camera &s_camera;
+        LuaApiRegistry s_luaRegistry = LuaApiRegistry::createDefault();
+        InputMapScope s_inputMapScope = InputMapScope::Runtime;
 };
 
 class Environment {
 protected:
-    SceneManager& m_sceneManager;
-    Window& m_window;
-    InputSystem& m_inputSystem;
-    Camera& m_camera;
+        SceneManager &m_sceneManager;
+        Window &m_window;
+        InputSystem &m_inputSystem;
+        Camera &m_camera;
 
-    LuaApiRegistry m_luaRegistry;
-    LuaEngine m_luaEngine;
+        LuaApiRegistry m_luaRegistry;
+        LuaEngine m_luaEngine;
 
-    Util::EventBus m_eventBus {};
+        Util::EventBus m_eventBus{};
 
 public:
-    explicit Environment(const EnvironmentObjects &objects);
+        explicit Environment(const EnvironmentObjects &objects);
 
-    virtual ~Environment() = default;
-    
-    Environment(const Environment&) = delete;
-    Environment& operator=(const Environment&) = delete;
+        virtual ~Environment() = default;
 
-    virtual void update(float dt);
-    virtual void render();
+        Environment(const Environment &) = delete;
 
-    void setScene(std::unique_ptr<Scene> scene) const;
+        Environment &operator=(const Environment &) = delete;
+
+        virtual void update(float dt);
+
+        virtual void render();
+
+        void setScene(std::unique_ptr<Scene> scene) const;
 };

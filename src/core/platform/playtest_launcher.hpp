@@ -3,5 +3,5 @@
 #include <filesystem>
 
 namespace Platform {
-    void launchPlaytest(const std::filesystem::path& projectRoot);
+        void launchPlaytest(const std::filesystem::path &projectRoot);
 }

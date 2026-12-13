@@ -9,101 +9,103 @@
 #include "editor/resources/editor_icons.hpp"
 
 namespace {
-bool isAncestorOf(const Node* potentialAncestor, const Node* node) {
-    const Node* parent = node ? node->getParent() : nullptr;
+        bool isAncestorOf(const Node *potentialAncestor, const Node *node) {
+                const Node *parent = node ? node->getParent() : nullptr;
 
-    while (parent) {
-        if (parent == potentialAncestor)
-            return true;
+                while (parent) {
+                        if (parent == potentialAncestor)
+                                return true;
 
-        parent = parent->getParent();
-    }
+                        parent = parent->getParent();
+                }
 
-    return false;
+                return false;
+        }
 }
-}
 
-ScenePanel::ScenePanel(EditorContext& editorContext)
-    : Panel("Scene"),
-      m_editorContext(editorContext),
-      m_addNodePopup(editorContext),
-      m_renamePopup(editorContext) {}
+ScenePanel::ScenePanel(EditorContext &editorContext)
+        : Panel("Scene"),
+          m_editorContext(editorContext),
+          m_addNodePopup(editorContext),
+          m_renamePopup(editorContext) {
+}
 
 void ScenePanel::renderPanel() {
-    const auto* scene = m_editorContext.s_sceneManager.getCurrentScene();
-    const bool canAddNode = scene && scene->getRoot();
+        const auto *scene = m_editorContext.s_sceneManager.getCurrentScene();
+        const bool canAddNode = scene && scene->getRoot();
 
-    if (!canAddNode)
-        ImGui::BeginDisabled();
+        if (!canAddNode)
+                ImGui::BeginDisabled();
 
-    if (ImGui::Button("+"))
-        m_addNodePopup.open();
+        if (ImGui::Button("+"))
+                m_addNodePopup.open();
 
-    if (!canAddNode)
-        ImGui::EndDisabled();
+        if (!canAddNode)
+                ImGui::EndDisabled();
 
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("Add node");
+        if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("Add node");
 
-    ImGui::Separator();
+        ImGui::Separator();
 
-    if (!canAddNode) {
-        ImGui::TextDisabled("No scene loaded");
-    } else {
-        Node* selectedNode = m_editorContext.s_selectionManager.selectedNode(*scene);
-        drawNode(scene->getRoot(), selectedNode, true);
-    }
+        if (!canAddNode) {
+                ImGui::TextDisabled("No scene loaded");
+        } else {
+                Node *selectedNode = m_editorContext.s_selectionManager.selectedNode(*scene);
+                drawNode(scene->getRoot(), selectedNode, true);
+        }
 
-    m_addNodePopup.render();
-    m_renamePopup.render();
+        m_addNodePopup.render();
+        m_renamePopup.render();
 }
 
-void ScenePanel::drawNode(Node* node, Node* selectedNode, const bool defaultOpen) {
-    if (!node)
-        return;
-
-    const std::string itemId = std::to_string(node->getInstanceId());
-    const EditorUI::TreeView::Item item {
-        .id = itemId,
-        .label = node->getName().c_str(),
-        .icon = EditorIcons::getIcon(node),
-        .hasChildren = node->hasChildren(),
-        .selected = node == selectedNode,
-        .defaultOpen = defaultOpen,
-        .onSelect = [this, node] {
-            m_editorContext.s_selectionManager.select(node->getInstanceId());
-        },
-        .drawContextMenu = [this, node] {
-            if (!ImGui::BeginPopupContextItem("##NodeContextMenu", ImGuiPopupFlags_MouseButtonRight)) {
+void ScenePanel::drawNode(Node *node, Node *selectedNode, const bool defaultOpen) {
+        if (!node)
                 return;
-            }
 
-            ImGui::TextUnformatted(node->getName().c_str());
-            ImGui::Separator();
+        const std::string itemId = std::to_string(node->getInstanceId());
+        const EditorUI::TreeView::Item item{
+                .id = itemId,
+                .label = node->getName().c_str(),
+                .icon = EditorIcons::getIcon(node),
+                .hasChildren = node->hasChildren(),
+                .selected = node == selectedNode,
+                .defaultOpen = defaultOpen,
+                .onSelect = [this, node] {
+                        m_editorContext.s_selectionManager.select(node->getInstanceId());
+                },
+                .drawContextMenu = [this, node] {
+                        if (!ImGui::BeginPopupContextItem("##NodeContextMenu", ImGuiPopupFlags_MouseButtonRight)) {
+                                return;
+                        }
 
-            if (ImGui::MenuItem("Rename")) {
-                m_editorContext.s_selectionManager.select(node->getInstanceId());
-                m_renamePopup.open();
-            }
+                        ImGui::TextUnformatted(node->getName().c_str());
+                        ImGui::Separator();
 
-            if (ImGui::MenuItem("Add Child")) {
-                m_editorContext.s_selectionManager.select(node->getInstanceId());
-                m_addNodePopup.open();
-            }
+                        if (ImGui::MenuItem("Rename")) {
+                                m_editorContext.s_selectionManager.select(node->getInstanceId());
+                                m_renamePopup.open();
+                        }
 
-            if (ImGui::MenuItem("Delete")) {
-                m_editorContext.s_eventBus.emit("editor.node.delete_request", DeleteNodeRequested { node->getInstanceId() });
-            }
+                        if (ImGui::MenuItem("Add Child")) {
+                                m_editorContext.s_selectionManager.select(node->getInstanceId());
+                                m_addNodePopup.open();
+                        }
 
-            ImGui::EndPopup();
-        }
-    };
+                        if (ImGui::MenuItem("Delete")) {
+                                m_editorContext.s_eventBus.emit("editor.node.delete_request",
+                                                                DeleteNodeRequested{node->getInstanceId()});
+                        }
 
-    if (isAncestorOf(node, selectedNode))
-        ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+                        ImGui::EndPopup();
+                }
+        };
 
-    EditorUI::TreeView::draw(item, [this, node, selectedNode] {
-        for (const auto& child : node->getChildren())
-            drawNode(child.get(), selectedNode);
-    });
+        if (isAncestorOf(node, selectedNode))
+                ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+
+        EditorUI::TreeView::draw(item, [this, node, selectedNode] {
+                for (const auto &child: node->getChildren())
+                        drawNode(child.get(), selectedNode);
+        });
 }

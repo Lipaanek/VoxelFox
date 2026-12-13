@@ -13,70 +13,70 @@
 class Node;
 
 enum class NodePropertyFlags {
-    None = 0,
-    ReadOnly = 1 << 0
+        None = 0,
+        ReadOnly = 1 << 0
 };
 
 struct NodePropertyDescriptor {
-    std::string key;
-    std::string label;
-    std::type_index valueType { typeid(void) };
-    NodePropertyFlags flags = NodePropertyFlags::None;
-    std::function<std::any(const Node&)> getValue;
-    std::function<bool(Node&, const std::any&)> setValue;
+        std::string key;
+        std::string label;
+        std::type_index valueType{typeid(void)};
+        NodePropertyFlags flags = NodePropertyFlags::None;
+        std::function<std::any(const Node &)> getValue;
+        std::function<bool(Node &, const std::any &)> setValue;
 };
 
 inline void addNodeProperty(
-    std::vector<NodePropertyDescriptor>& properties,
-    NodePropertyDescriptor property
+        std::vector<NodePropertyDescriptor> &properties,
+        NodePropertyDescriptor property
 ) {
-    const auto existing = std::find_if(
-        properties.begin(),
-        properties.end(),
-        [&property](const NodePropertyDescriptor& current) {
-            return current.key == property.key;
-        }
-    );
+        const auto existing = std::find_if(
+                properties.begin(),
+                properties.end(),
+                [&property](const NodePropertyDescriptor &current) {
+                        return current.key == property.key;
+                }
+        );
 
-    if (existing == properties.end())
-        properties.push_back(std::move(property));
-    else
-        *existing = std::move(property);
+        if (existing == properties.end())
+                properties.push_back(std::move(property));
+        else
+                *existing = std::move(property);
 }
 
 template<typename Owner, typename Getter, typename Setter>
 NodePropertyDescriptor makeNodeProperty(
-    const char* key,
-    const char* label,
-    Getter getter,
-    Setter setter,
-    const NodePropertyFlags flags = NodePropertyFlags::None
+        const char *key,
+        const char *label,
+        Getter getter,
+        Setter setter,
+        const NodePropertyFlags flags = NodePropertyFlags::None
 ) {
-    using Value = std::remove_cvref_t<std::invoke_result_t<Getter, const Owner&>>;
+        using Value = std::remove_cvref_t<std::invoke_result_t<Getter, const Owner &> >;
 
-    NodePropertyDescriptor descriptor;
-    descriptor.key = key;
-    descriptor.label = label;
-    descriptor.valueType = std::type_index(typeid(Value));
-    descriptor.flags = flags;
-    descriptor.getValue = [getter](const Node& node) -> std::any {
-        return std::any(std::invoke(getter, static_cast<const Owner&>(node)));
-    };
+        NodePropertyDescriptor descriptor;
+        descriptor.key = key;
+        descriptor.label = label;
+        descriptor.valueType = std::type_index(typeid(Value));
+        descriptor.flags = flags;
+        descriptor.getValue = [getter](const Node &node) -> std::any {
+                return std::any(std::invoke(getter, static_cast<const Owner &>(node)));
+        };
 
-    if constexpr (!std::is_same_v<std::decay_t<Setter>, std::nullptr_t>) {
-        if (flags != NodePropertyFlags::ReadOnly) {
-            descriptor.setValue = [setter](Node& node, const std::any& value) {
-                const auto* typedValue = std::any_cast<Value>(&value);
-                if (!typedValue)
-                    return false;
+        if constexpr (!std::is_same_v<std::decay_t<Setter>, std::nullptr_t>) {
+                if (flags != NodePropertyFlags::ReadOnly) {
+                        descriptor.setValue = [setter](Node &node, const std::any &value) {
+                                const auto *typedValue = std::any_cast<Value>(&value);
+                                if (!typedValue)
+                                        return false;
 
-                std::invoke(setter, static_cast<Owner&>(node), *typedValue);
-                return true;
-            };
+                                std::invoke(setter, static_cast<Owner &>(node), *typedValue);
+                                return true;
+                        };
+                }
         }
-    }
 
-    return descriptor;
+        return descriptor;
 }
 
 #define NODE_PROPERTY(Type, key, label, getter, setter, flags) \

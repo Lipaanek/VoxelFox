@@ -6,11 +6,11 @@ class EditorContext;
 
 class PropertiesPanel final : public Panel {
 public:
-    explicit PropertiesPanel(EditorContext& editorContext);
+        explicit PropertiesPanel(EditorContext &editorContext);
 
 protected:
-    void renderPanel() override;
+        void renderPanel() override;
 
 private:
-    EditorContext& m_editorContext;
+        EditorContext &m_editorContext;
 };

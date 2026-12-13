@@ -15,47 +15,47 @@
 #include "nodes/voxel.hpp"
 
 namespace {
-    TextureID loadIcon(std::string_view iconName) {
-        static std::unordered_map<std::string, TextureID> textureCache;
-        const std::string key(iconName);
-        if (const auto cached = textureCache.find(key); cached != textureCache.end())
-            return cached->second;
+        TextureID loadIcon(std::string_view iconName) {
+                static std::unordered_map<std::string, TextureID> textureCache;
+                const std::string key(iconName);
+                if (const auto cached = textureCache.find(key); cached != textureCache.end())
+                        return cached->second;
 
-        TextureResourceLoadInfo loadInfo;
-        loadInfo.s_resourcePath = std::format("assets/icons/{}.png", iconName);
-        const auto texture = i_iconResourceManager.load<TextureResource>(loadInfo);
-        const TextureID textureID = texture ? texture->getTextureID() : 0;
+                TextureResourceLoadInfo loadInfo;
+                loadInfo.s_resourcePath = std::format("assets/icons/{}.png", iconName);
+                const auto texture = i_iconResourceManager.load<TextureResource>(loadInfo);
+                const TextureID textureID = texture ? texture->getTextureID() : 0;
 
-        textureCache.emplace(key, textureID);
-        return textureID;
-    }
+                textureCache.emplace(key, textureID);
+                return textureID;
+        }
 
-    std::string_view getNodeIconName(const Node* node) {
-        if (typeid(*node) == typeid(MeshInstance3D))
-            return "mesh_instance3d";
-        if (typeid(*node) == typeid(Light3D))
-            return "light3d";
-        if (typeid(*node) == typeid(VoxelModel))
-            return "voxel_model";
-        if (typeid(*node) == typeid(Node3D))
-            return "node3d";
-        if (typeid(*node) == typeid(Voxel))
-            return "voxel";
-        return "node";
-    }
+        std::string_view getNodeIconName(const Node *node) {
+                if (typeid(*node) == typeid(MeshInstance3D))
+                        return "mesh_instance3d";
+                if (typeid(*node) == typeid(Light3D))
+                        return "light3d";
+                if (typeid(*node) == typeid(VoxelModel))
+                        return "voxel_model";
+                if (typeid(*node) == typeid(Node3D))
+                        return "node3d";
+                if (typeid(*node) == typeid(Voxel))
+                        return "voxel";
+                return "node";
+        }
 }
 
 namespace EditorIcons {
-    TextureID getIcon(const Node* node) {
-        if (!node)
-            return 0;
+        TextureID getIcon(const Node *node) {
+                if (!node)
+                        return 0;
 
-        return loadIcon(getNodeIconName(node));
-    }
+                return loadIcon(getNodeIconName(node));
+        }
 
-    TextureID getIcon(const SceneNodeType nodeType) {
-        const SceneNodeTypeInfo* info = findSceneNodeTypeInfo(nodeType);
+        TextureID getIcon(const SceneNodeType nodeType) {
+                const SceneNodeTypeInfo *info = findSceneNodeTypeInfo(nodeType);
 
-        return info ? loadIcon(info->iconName) : loadIcon("node");
-    }
+                return info ? loadIcon(info->iconName) : loadIcon("node");
+        }
 }

@@ -10,44 +10,52 @@
 using VoxelHash = uint64_t;
 
 enum class ModelStatus {
-    Baked,
-    Unbaked
+        Baked,
+        Unbaked
 };
 
 class VoxelModel : public MeshInstance3D {
 private:
-    float m_gridSize = 1.0f;
+        float m_gridSize = 1.0f;
 
-    std::vector<glm::ivec3> m_voxelPositions;
-    std::vector<glm::vec3> m_voxelColors;
-    std::unordered_set<VoxelHash> m_voxelSet;
+        std::vector<glm::ivec3> m_voxelPositions;
+        std::vector<glm::vec3> m_voxelColors;
+        std::unordered_set<VoxelHash> m_voxelSet;
 
-    glm::ivec3 snapToGrid(glm::vec3 worldPos) const;
-    VoxelHash computeHash(glm::ivec3 pos) const;
+        glm::ivec3 snapToGrid(glm::vec3 worldPos) const;
 
-    glm::ivec3 worldToGrid(glm::vec3 position) const;
-    glm::vec3 gridToWorld(glm::ivec3 position) const;
+        VoxelHash computeHash(glm::ivec3 pos) const;
 
-    ModelStatus m_status = ModelStatus::Unbaked;
+        glm::ivec3 worldToGrid(glm::vec3 position) const;
+
+        glm::vec3 gridToWorld(glm::ivec3 position) const;
+
+        ModelStatus m_status = ModelStatus::Unbaked;
 
 public:
-    VoxelModel();
-    explicit VoxelModel(const std::string& name, float gridSize);
-    ~VoxelModel() override;
+        VoxelModel();
 
-    [[nodiscard]] float getGridSize() const;
+        explicit VoxelModel(const std::string &name, float gridSize);
 
-    void addVoxel(glm::vec3 worldPos, glm::vec3 color = {1.0f, 1.0f, 1.0f});
-    void bake();
+        ~VoxelModel() override;
 
-    void voxelize(const MeshData& mesh);
-    [[nodiscard]] MeshData buildMeshData() const;
+        [[nodiscard]] float getGridSize() const;
 
-    void onTreeEnter(Scene* newScene) override;
+        void addVoxel(glm::vec3 worldPos, glm::vec3 color = {1.0f, 1.0f, 1.0f});
 
-    NODE_PROPERTIES(
-        VoxelModel,
-        MeshInstance3D,
-        NODE_PROPERTY(VoxelModel, "grid_size", "Grid Size", &VoxelModel::getGridSize, nullptr, NodePropertyFlags::ReadOnly)
-    )
+        void bake();
+
+        void voxelize(const MeshData &mesh);
+
+        [[nodiscard]] MeshData buildMeshData() const;
+
+        void onTreeEnter(Scene *newScene) override;
+
+        NODE_PROPERTIES(
+                VoxelModel,
+                MeshInstance3D,
+                NODE_PROPERTY (VoxelModel, "grid_size", "Grid Size", &VoxelModel::getGridSize, nullptr,
+                NodePropertyFlags::ReadOnly)
+
+        )
 };

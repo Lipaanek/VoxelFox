@@ -7,15 +7,16 @@ struct EditorContext;
 
 class AddNodePopup final : public ModalPopup {
 private:
-    EditorContext& m_editorContext;
-    SceneNodeType m_selectedNodeType = SceneNodeType::Node3D;
+        EditorContext &m_editorContext;
+        SceneNodeType m_selectedNodeType = SceneNodeType::Node3D;
 
-    void drawNodeType(SceneNodeType nodeType);
+        void drawNodeType(SceneNodeType nodeType);
 
 public:
-    explicit AddNodePopup(EditorContext& editorContext);
-    void open();
+        explicit AddNodePopup(EditorContext &editorContext);
+
+        void open();
 
 protected:
-    void renderContents() override;
+        void renderContents() override;
 };

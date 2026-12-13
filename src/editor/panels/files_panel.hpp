@@ -4,8 +4,8 @@
 
 class FilesPanel final : public Panel {
 public:
-    FilesPanel();
+        FilesPanel();
 
 protected:
-    void renderPanel() override;
+        void renderPanel() override;
 };

@@ -13,60 +13,63 @@
 
 class Scene {
 private:
-    Util::EventBus m_eventBus_;
-    LuaEngine m_lua_;
-    std::unique_ptr<Node> m_root = nullptr;
-    Lighting m_lighting;
-    std::vector<UIElement> m_uiElements;
-    ResourceManager m_resourceManager;
+        Util::EventBus m_eventBus_;
+        LuaEngine m_lua_;
+        std::unique_ptr<Node> m_root = nullptr;
+        Lighting m_lighting;
+        std::vector<UIElement> m_uiElements;
+        ResourceManager m_resourceManager;
 
 public:
-    Scene();
-    virtual ~Scene();
+        Scene();
 
-    void setRoot(std::unique_ptr<Node> newRoot) {
-        this->m_root = std::move(newRoot);
+        virtual ~Scene();
 
-        if (this->m_root) {
-            this->m_root->setScene(this);
+        void setRoot(std::unique_ptr<Node> newRoot) {
+                this->m_root = std::move(newRoot);
+
+                if (this->m_root) {
+                        this->m_root->setScene(this);
+                }
         }
-    }
 
-    Node* getRoot() const { return this->m_root.get(); }
-    LuaEngine& lua() { return m_lua_; }
-    Util::EventBus& eventBus() { return m_eventBus_; }
+        Node *getRoot() const { return this->m_root.get(); }
+        LuaEngine &lua() { return m_lua_; }
+        Util::EventBus &eventBus() { return m_eventBus_; }
 
-    void addUIElement(UIElement element);
+        void addUIElement(UIElement element);
 
-    [[nodiscard]] Node* findNode(std::int64_t instanceId) const;
-    [[nodiscard]] std::vector<UIElement>& getUIElements();
-    [[nodiscard]] const std::vector<UIElement>& getUIElements() const;
+        [[nodiscard]] Node *findNode(std::int64_t instanceId) const;
 
-    virtual void update(const float dt) {
-        this->m_lua_.runUpdate(dt);
-    }
+        [[nodiscard]] std::vector<UIElement> &getUIElements();
 
-    void ready() const {
-        Util::Log::log("Scene ready");
+        [[nodiscard]] const std::vector<UIElement> &getUIElements() const;
 
-        this->m_lua_.runReady();
-    }
+        virtual void update(const float dt) {
+                this->m_lua_.runUpdate(dt);
+        }
 
-    Lighting& getLighting() {
-        return this->m_lighting;
-    }
+        void ready() const {
+                Util::Log::log("Scene ready");
 
-    ResourceManager& getResourceManager() {
-        return this->m_resourceManager;
-    }
+                this->m_lua_.runReady();
+        }
 
-    const ResourceManager& getResourceManager() const {
-        return this->m_resourceManager;
-    }
+        Lighting &getLighting() {
+                return this->m_lighting;
+        }
 
-    const Lighting& getLighting() const {
-        return this->m_lighting;
-    }
+        ResourceManager &getResourceManager() {
+                return this->m_resourceManager;
+        }
 
-    void printTree();
+        const ResourceManager &getResourceManager() const {
+                return this->m_resourceManager;
+        }
+
+        const Lighting &getLighting() const {
+                return this->m_lighting;
+        }
+
+        void printTree();
 };

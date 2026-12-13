@@ -9,43 +9,50 @@ class Window;
 struct ImGuiContext;
 
 struct UICaptureState {
-    bool mouse = false;
-    bool keyboard = false;
+        bool mouse = false;
+        bool keyboard = false;
 };
 
 enum class UIRenderMode {
-    Editor,
-    Runtime
+        Editor,
+        Runtime
 };
 
 class UIRenderer {
 private:
-    ImGuiContext* m_context = nullptr;
-    bool m_frameStarted = false;
+        ImGuiContext *m_context = nullptr;
+        bool m_frameStarted = false;
 
-    void renderElement(
-        UIElement& element,
-        bool parentEnabled,
-        std::vector<std::function<void()>>& callbacks,
-        UIVector2 parentSize,
-        float scale,
-        UIRenderMode mode,
-        bool root
-    );
+        void renderElement(
+                UIElement &element,
+                bool parentEnabled,
+                std::vector<std::function<void()> > &callbacks,
+                UIVector2 parentSize,
+                float scale,
+                UIRenderMode mode,
+                bool root
+        );
 
-    void setupStyle();
+        void setupStyle();
 
 public:
-    explicit UIRenderer(const Window& window);
-    ~UIRenderer();
+        explicit UIRenderer(const Window &window);
 
-    UIRenderer(const UIRenderer&) = delete;
-    UIRenderer& operator=(const UIRenderer&) = delete;
-    UIRenderer(UIRenderer&&) = delete;
-    UIRenderer& operator=(UIRenderer&&) = delete;
+        ~UIRenderer();
 
-    UICaptureState begin();
-    void renderRuntimeUI(std::vector<UIElement>& elements, UIRenderMode mode);
-    void renderEditorDockSpace(unsigned int dockSpaceId) const;
-    UICaptureState end();
+        UIRenderer(const UIRenderer &) = delete;
+
+        UIRenderer &operator=(const UIRenderer &) = delete;
+
+        UIRenderer(UIRenderer &&) = delete;
+
+        UIRenderer &operator=(UIRenderer &&) = delete;
+
+        UICaptureState begin();
+
+        void renderRuntimeUI(std::vector<UIElement> &elements, UIRenderMode mode);
+
+        void renderEditorDockSpace(unsigned int dockSpaceId) const;
+
+        UICaptureState end();
 };

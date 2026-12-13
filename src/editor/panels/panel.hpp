@@ -7,26 +7,27 @@
 
 class Panel {
 private:
-    std::string m_title;
-    ImGuiWindowFlags m_windowFlags;
+        std::string m_title;
+        ImGuiWindowFlags m_windowFlags;
 
 public:
-    explicit Panel(
-        std::string title,
-        const ImGuiWindowFlags windowFlags = ImGuiWindowFlags_None
-    )
-        : m_title(std::move(title)), m_windowFlags(windowFlags) {}
+        explicit Panel(
+                std::string title,
+                const ImGuiWindowFlags windowFlags = ImGuiWindowFlags_None
+        )
+                : m_title(std::move(title)), m_windowFlags(windowFlags) {
+        }
 
-    virtual ~Panel() = default;
+        virtual ~Panel() = default;
 
-    virtual void render() {
-        ImGui::Begin(m_title.c_str(), nullptr, m_windowFlags);
+        virtual void render() {
+                ImGui::Begin(m_title.c_str(), nullptr, m_windowFlags);
 
-        renderPanel();
+                renderPanel();
 
-        ImGui::End();
-    }
+                ImGui::End();
+        }
 
 protected:
-    virtual void renderPanel() = 0;
+        virtual void renderPanel() = 0;
 };

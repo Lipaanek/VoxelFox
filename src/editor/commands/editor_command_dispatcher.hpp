@@ -10,12 +10,13 @@ class Scene;
 
 class EditorCommandDispatcher {
 private:
-    EditorContext& m_editorCtx;
-    std::vector<PendingCommand> m_pendingCommands {};
+        EditorContext &m_editorCtx;
+        std::vector<PendingCommand> m_pendingCommands{};
 
 public:
-    explicit EditorCommandDispatcher(EditorContext& ctx);
-    ~EditorCommandDispatcher();
+        explicit EditorCommandDispatcher(EditorContext &ctx);
 
-    void processCommands();
+        ~EditorCommandDispatcher();
+
+        void processCommands();
 };

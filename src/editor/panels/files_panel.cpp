@@ -1,6 +1,8 @@
 #include "files_panel.hpp"
 
 FilesPanel::FilesPanel()
-    : Panel("Files") {}
+        : Panel("Files") {
+}
 
-void FilesPanel::renderPanel() {}
+void FilesPanel::renderPanel() {
+}

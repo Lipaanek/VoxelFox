@@ -3,21 +3,21 @@
 #include "project_settings.hpp"
 #include "file_system/project_file_handler.hpp"
 
-inline std::vector<SettingsDescriptor> engineRuntimeRegistry {};
+inline std::vector<SettingsDescriptor> engineRuntimeRegistry{};
 
-inline ProjectFileHandler engineFileHandler { ProjectFile { .file = Util::File("engine.cfg") } };
+inline ProjectFileHandler engineFileHandler{ProjectFile{.file = Util::File("engine.cfg")}};
 
 namespace EngineSettings {
-    template<typename T>
-    std::optional<T> get(const std::string& registryName);
+        template<typename T>
+        std::optional<T> get(const std::string &registryName);
 
-    std::string getPrefix(const std::string& registryName);
+        std::string getPrefix(const std::string &registryName);
 
-    std::vector<SettingsDescriptor*> getByPrefix(const std::string& prefix);
+        std::vector<SettingsDescriptor *> getByPrefix(const std::string &prefix);
 
-    void set(const std::string& registryName, const SettingsDescriptor& _descriptor);
+        void set(const std::string &registryName, const SettingsDescriptor &_descriptor);
 
-    void loadEngineSettings(const std::filesystem::path &filePath);
+        void loadEngineSettings(const std::filesystem::path &filePath);
 }
 
 #define CONCAT_IMPL(a, b) a##b
@@ -29,18 +29,18 @@ namespace EngineSettings {
     )
 
 ENGINE_SETTINGS(
-    "eng/window.msaa",
-    "Graphics",
-    "MSAA Samples",
-    SettingsFlags::None,
-    4,
-    0, 1, 2, 4, 8, 16
+        "eng/window.msaa",
+        "Graphics",
+        "MSAA Samples",
+        SettingsFlags::None,
+        4,
+        0, 1, 2, 4, 8, 16
 );
 
 ENGINE_SETTINGS(
-    "eng/window.vsync",
-    "Graphics",
-    "V-Sync",
-    SettingsFlags::None,
-    true
+        "eng/window.vsync",
+        "Graphics",
+        "V-Sync",
+        SettingsFlags::None,
+        true
 );

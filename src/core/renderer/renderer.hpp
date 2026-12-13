@@ -5,11 +5,12 @@
 
 class Renderer {
 private:
-    MeshRenderer m_meshRenderer {};
+        MeshRenderer m_meshRenderer{};
 
 public:
-    Renderer() = default;
-    ~Renderer() = default;
+        Renderer() = default;
 
-    void render(const FrameRenderData &frd, Scene &scene);
+        ~Renderer() = default;
+
+        void render(const FrameRenderData &frd, Scene &scene);
 };

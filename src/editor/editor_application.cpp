@@ -13,85 +13,84 @@
 #include "panels/scene_panel.hpp"
 
 EditorApplication::EditorApplication(
-    SceneManager &sceneManager,
-    Window &window,
-    InputSystem &inputSystem,
-    Camera &camera
+        SceneManager &sceneManager,
+        Window &window,
+        InputSystem &inputSystem,
+        Camera &camera
 )
-    : Environment({
-          .s_sceneManager = sceneManager,
-          .s_window = window,
-          .s_inputSystem = inputSystem,
-          .s_camera = camera,
-          .s_inputMapScope = InputMapScope::Editor
-      }),
-      m_uiRenderer(window),
-      m_editorContext(sceneManager, window, inputSystem, camera, m_eventBus),
-      m_editorCommandDispatcher(m_editorContext) {
+        : Environment({
+                  .s_sceneManager = sceneManager,
+                  .s_window = window,
+                  .s_inputSystem = inputSystem,
+                  .s_camera = camera,
+                  .s_inputMapScope = InputMapScope::Editor
+          }),
+          m_uiRenderer(window),
+          m_editorContext(sceneManager, window, inputSystem, camera, m_eventBus),
+          m_editorCommandDispatcher(m_editorContext) {
+        inputSystem.setEditorDefaultBindings();
 
-    inputSystem.setEditorDefaultBindings();
+        m_panels.emplace_back(std::make_unique<ScenePanel>(m_editorContext));
+        m_panels.emplace_back(std::make_unique<FilesPanel>());
+        m_panels.emplace_back(std::make_unique<PropertiesPanel>(m_editorContext));
 
-    m_panels.emplace_back(std::make_unique<ScenePanel>(m_editorContext));
-    m_panels.emplace_back(std::make_unique<FilesPanel>());
-    m_panels.emplace_back(std::make_unique<PropertiesPanel>(m_editorContext));
+        m_editorScripts.emplace_back(std::make_unique<LuaScript>(m_luaEngine));
 
-    m_editorScripts.emplace_back(std::make_unique<LuaScript>(m_luaEngine));
-
-    auto &script = *m_editorScripts.back();
-    const auto scriptResult = script.setScript(
-        "assets/scripts/camera_inputs.lua",
-        {"editor"}
-    );
-
-    Util::Log::scriptLoadLog(scriptResult);
-
-    m_luaEngine.addScript(&script);
-    m_luaEngine.runReady();
-
-    auto scene = std::make_unique<Scene>();
-    auto root = std::make_unique<Node3D>("Root");
-
-    const MeshAssetRefs assetRefs{
-        .objectFile = R"(C:\Users\lipov\Downloads\Studanka2\Studanka2.obj)",
-        .materialFile = ""
-    };
-
-    if (assetRefs.objectFile.empty()) {
-        Util::Log::error("Set the editor test mesh OBJ path before loading a mesh");
-    } else {
-        const auto meshResource = scene->getResourceManager().create<MeshResource>(
-            [&assetRefs](MeshResource &resource) {
-                return resource.loadFromFiles(assetRefs);
-            }
+        auto &script = *m_editorScripts.back();
+        const auto scriptResult = script.setScript(
+                "assets/scripts/camera_inputs.lua",
+                {"editor"}
         );
 
-        if (meshResource) {
-            auto mesh = std::make_unique<MeshInstance3D>("Test Mesh");
-            mesh->setMesh(meshResource->getID());
-            root->addChild(std::move(mesh));
-        }
-    }
+        Util::Log::scriptLoadLog(scriptResult);
 
-    scene->setRoot(std::move(root));
-    setScene(std::move(scene));
+        m_luaEngine.addScript(&script);
+        m_luaEngine.runReady();
+
+        auto scene = std::make_unique<Scene>();
+        auto root = std::make_unique<Node3D>("Root");
+
+        const MeshAssetRefs assetRefs{
+                .objectFile = R"(C:\Users\lipov\Downloads\Studanka2\Studanka2.obj)",
+                .materialFile = ""
+        };
+
+        if (assetRefs.objectFile.empty()) {
+                Util::Log::error("Set the editor test mesh OBJ path before loading a mesh");
+        } else {
+                const auto meshResource = scene->getResourceManager().create<MeshResource>(
+                        [&assetRefs](MeshResource &resource) {
+                                return resource.loadFromFiles(assetRefs);
+                        }
+                );
+
+                if (meshResource) {
+                        auto mesh = std::make_unique<MeshInstance3D>("Test Mesh");
+                        mesh->setMesh(meshResource->getID());
+                        root->addChild(std::move(mesh));
+                }
+        }
+
+        scene->setRoot(std::move(root));
+        setScene(std::move(scene));
 }
 
 void EditorApplication::update(const float dt) {
-    Environment::update(dt);
-    m_luaEngine.runUpdate(dt);
-    m_editorCommandDispatcher.processCommands();
+        Environment::update(dt);
+        m_luaEngine.runUpdate(dt);
+        m_editorCommandDispatcher.processCommands();
 }
 
 void EditorApplication::render() {
-    Environment::render();
+        Environment::render();
 
-    const UICaptureState captureBeforeRender = m_uiRenderer.begin();
-    m_inputSystem.setUICapture(captureBeforeRender.mouse, captureBeforeRender.keyboard);
+        const UICaptureState captureBeforeRender = m_uiRenderer.begin();
+        m_inputSystem.setUICapture(captureBeforeRender.mouse, captureBeforeRender.keyboard);
 
-    m_dockLayout.render();
-    for (const auto& panel : m_panels)
-        panel->render();
+        m_dockLayout.render();
+        for (const auto &panel: m_panels)
+                panel->render();
 
-    const UICaptureState captureAfterRender = m_uiRenderer.end();
-    m_inputSystem.setUICapture(captureAfterRender.mouse, captureAfterRender.keyboard);
+        const UICaptureState captureAfterRender = m_uiRenderer.end();
+        m_inputSystem.setUICapture(captureAfterRender.mouse, captureAfterRender.keyboard);
 }

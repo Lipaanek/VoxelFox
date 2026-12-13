@@ -5,10 +5,11 @@
 struct lua_State;
 
 namespace Util {
-    class EventBus;
+        class EventBus;
 }
 
 namespace LuaEventBindings {
-    void pushApi(lua_State* L, Util::EventBus& eventBus, const void* owner);
-    void registerApi(lua_State* L, const LuaApiContext& context);
+        void pushApi(lua_State *L, Util::EventBus &eventBus, const void *owner);
+
+        void registerApi(lua_State *L, const LuaApiContext &context);
 }

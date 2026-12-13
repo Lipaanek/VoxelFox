@@ -8,9 +8,11 @@ class Lighting;
 
 class FrameDataCollector {
 public:
-    void collectNode(FrameRenderData &data, Node *node);
+        void collectNode(FrameRenderData &data, Node *node);
 
-    static CameraRenderData collectCameraData(const Camera& camera, float aspect);
-    static LightingData collectLightingData(const Lighting& lighting);
-    FrameRenderData collect(const Scene &scene, const Window &window, const Camera& camera);
+        static CameraRenderData collectCameraData(const Camera &camera, float aspect);
+
+        static LightingData collectLightingData(const Lighting &lighting);
+
+        FrameRenderData collect(const Scene &scene, const Window &window, const Camera &camera);
 };

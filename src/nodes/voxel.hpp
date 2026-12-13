@@ -6,26 +6,30 @@
 
 class Voxel : public MeshInstance3D {
 private:
-    float m_size = 1.0f;
-    glm::vec3 m_color { 1.0f };
-    using MeshInstance3D::setMesh;
+        float m_size = 1.0f;
+        glm::vec3 m_color{1.0f};
+        using MeshInstance3D::setMesh;
 
 public:
-    Voxel();
-    explicit Voxel(const std::string& name);
-    ~Voxel() override;
+        Voxel();
 
-    void onTreeEnter(Scene *newScene) override;
+        explicit Voxel(const std::string &name);
 
-    [[nodiscard]] MeshData buildMeshData() const;
-    [[nodiscard]] float getSize() const;
+        ~Voxel() override;
 
-    void setSize(float size);
+        void onTreeEnter(Scene *newScene) override;
 
-    NODE_PROPERTIES(
-        Voxel,
-        MeshInstance3D,
-        NODE_PROPERTY(Voxel, "mesh", "Mesh", &MeshInstance3D::getMesh, nullptr, NodePropertyFlags::ReadOnly),
-        NODE_PROPERTY(Voxel, "size", "Size", &Voxel::getSize, &Voxel::setSize, NodePropertyFlags::None)
-    )
+        [[nodiscard]] MeshData buildMeshData() const;
+
+        [[nodiscard]] float getSize() const;
+
+        void setSize(float size);
+
+        NODE_PROPERTIES(
+                                Voxel,
+                                MeshInstance3D,
+                                NODE_PROPERTY (Voxel, "mesh", "Mesh", &MeshInstance3D::getMesh, nullptr,
+                                NodePropertyFlags::ReadOnly),
+                        NODE_PROPERTY(Voxel, "size", "Size", &Voxel::getSize, &Voxel::setSize, NodePropertyFlags::None)
+        )
 };

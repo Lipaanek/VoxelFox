@@ -5,7 +5,7 @@
 #include "../window/window.hpp"
 
 struct MeshRenderContext {
-    ShaderProgram& shader;
-    Camera& camera;
-    Window& window;
+        ShaderProgram &shader;
+        Camera &camera;
+        Window &window;
 };

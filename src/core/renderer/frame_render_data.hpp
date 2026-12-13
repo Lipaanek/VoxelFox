@@ -6,38 +6,38 @@
 #include "core/resources/resource.hpp"
 
 struct CameraRenderData {
-    glm::mat4 view { 1.0f };
-    glm::mat4 projection { 1.0f };
-    glm::vec3 position { 0.0f };
+        glm::mat4 view{1.0f};
+        glm::mat4 projection{1.0f};
+        glm::vec3 position{0.0f};
 };
 
 struct RenderItem3D {
-    ResourceID meshID = 0;
-    glm::mat4 transform { 1.0f };
-    glm::vec4 color { 1.0f };
+        ResourceID meshID = 0;
+        glm::mat4 transform{1.0f};
+        glm::vec4 color{1.0f};
 };
 
 struct LightItem3D {
-    Light light;
-    glm::vec3 position;
+        Light light;
+        glm::vec3 position;
 };
 
 struct LightingData {
-    float shininess = 32.0f;
-    glm::vec3 skyColor { 0.3f, 0.35f, 0.45f };
-    glm::vec3 groundColor { 0.08f, 0.08f, 0.10f };
+        float shininess = 32.0f;
+        glm::vec3 skyColor{0.3f, 0.35f, 0.45f};
+        glm::vec3 groundColor{0.08f, 0.08f, 0.10f};
 };
 
 struct WindowData {
-    int width;
-    int height;
+        int width;
+        int height;
 };
 
 struct FrameRenderData {
-    CameraRenderData camera;
-    LightingData lightingData;
-    WindowData windowData;
+        CameraRenderData camera;
+        LightingData lightingData;
+        WindowData windowData;
 
-    std::vector<RenderItem3D> objects3D;
-    std::vector<LightItem3D> lights3D;
+        std::vector<RenderItem3D> objects3D;
+        std::vector<LightItem3D> lights3D;
 };

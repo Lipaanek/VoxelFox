@@ -5,7 +5,7 @@
 
 class Loader {
 public:
-    virtual ~Loader() = default;
+        virtual ~Loader() = default;
 
-    virtual MeshData load(const std::string& filePath, const std::string& mtlPath = "") = 0;
+        virtual MeshData load(const std::string &filePath, const std::string &mtlPath = "") = 0;
 };

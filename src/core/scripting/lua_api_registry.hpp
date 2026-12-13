@@ -8,13 +8,14 @@ struct lua_State;
 
 class LuaApiRegistry {
 public:
-    using BindingModule = void (*)(lua_State* L, const LuaApiContext& context);
+        using BindingModule = void (*)(lua_State *L, const LuaApiContext &context);
 
-    static LuaApiRegistry createDefault();
+        static LuaApiRegistry createDefault();
 
-    void addModule(BindingModule module);
-    void registerAll(lua_State* L, const LuaApiContext& context) const;
+        void addModule(BindingModule module);
+
+        void registerAll(lua_State *L, const LuaApiContext &context) const;
 
 private:
-    std::vector<BindingModule> modules_;
+        std::vector<BindingModule> modules_;
 };
