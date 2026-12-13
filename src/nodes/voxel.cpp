@@ -85,6 +85,10 @@ MeshData Voxel::buildMeshData() const {
     return data;
 }
 
+float Voxel::getSize() const {
+    return m_size;
+}
+
 void Voxel::setSize(const float size) {
     this->m_size = size;
     if (auto* scene = this->getScene()) {

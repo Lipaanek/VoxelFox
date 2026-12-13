@@ -35,6 +35,8 @@ public:
     explicit VoxelModel(const std::string& name, float gridSize);
     ~VoxelModel() override;
 
+    [[nodiscard]] float getGridSize() const;
+
     void addVoxel(glm::vec3 worldPos, glm::vec3 color = {1.0f, 1.0f, 1.0f});
     void bake();
 
@@ -42,4 +44,10 @@ public:
     [[nodiscard]] MeshData buildMeshData() const;
 
     void onTreeEnter(Scene* newScene) override;
+
+    NODE_PROPERTIES(
+        VoxelModel,
+        MeshInstance3D,
+        NODE_PROPERTY(VoxelModel, "grid_size", "Grid Size", &VoxelModel::getGridSize, nullptr, NodePropertyFlags::ReadOnly)
+    )
 };

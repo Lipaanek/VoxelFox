@@ -97,6 +97,7 @@ SRCS = \
 	src/editor/editor_application.cpp \
 	src/editor/panels/editor_dock_layout.cpp \
 	src/editor/panels/scene_panel.cpp \
+	src/editor/panels/properties_panel.cpp \
 	src/editor/panels/files_panel.cpp \
 	src/editor/resources/editor_icons.cpp \
 	src/editor/node_type.cpp \
@@ -124,6 +125,7 @@ TEST_SRCS = \
 	tests/test_voxelfox_file_handler.cpp \
 	tests/test_resource_manager.cpp \
 	tests/test_resource_directories.cpp \
+	tests/test_node_properties.cpp \
 	tests/test_scene_file_handler.cpp \
 	tests/test_fs_filtering.cpp \
 

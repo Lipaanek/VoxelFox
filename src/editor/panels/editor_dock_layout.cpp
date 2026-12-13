@@ -34,8 +34,12 @@ void EditorDockLayout::render() const {
         ImGuiID files = 0;
         ImGui::DockBuilderSplitNode(left, ImGuiDir_Up, 0.50f, &scene, &files);
 
+        ImGuiID properties = 0;
+        ImGui::DockBuilderSplitNode(main, ImGuiDir_Right, 0.25f, &properties, &main);
+
         ImGui::DockBuilderDockWindow("Scene", scene);
         ImGui::DockBuilderDockWindow("Files", files);
+        ImGui::DockBuilderDockWindow("Properties", properties);
         ImGui::DockBuilderFinish(dockSpaceId);
     }
 

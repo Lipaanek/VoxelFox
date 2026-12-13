@@ -36,6 +36,14 @@ float Light3D::getRange() const {
     return this->m_light.range;
 }
 
+LightType Light3D::getLightType() const {
+    return this->m_light.type;
+}
+
+glm::vec3 Light3D::getLightDirection() const {
+    return this->m_light.direction;
+}
+
 void Light3D::setColor(const glm::vec3 color) {
     this->m_light.color = color;
 

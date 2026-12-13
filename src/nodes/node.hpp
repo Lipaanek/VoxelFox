@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "../core/scripting/lua_script.hpp"
+#include "node_properties.hpp"
 #include "core/util/util.hpp"
 
 class Scene;
@@ -67,6 +68,12 @@ public:
 
     void setName(const std::string& newName);
     void setScene(Scene* newScene);
+
+    NODE_PROPERTIES_ROOT(
+        Node,
+        NODE_PROPERTY(Node, "name", "Name", &Node::getName, &Node::setName, NodePropertyFlags::None),
+        NODE_PROPERTY(Node, "visible", "Visible", &Node::isVisible, &Node::setVisible, NodePropertyFlags::None)
+    )
 
 protected:
     Scene* m_scene = nullptr;

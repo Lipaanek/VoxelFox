@@ -49,6 +49,10 @@ VoxelModel::VoxelModel(const std::string& name, const float gridSize)
 
 VoxelModel::~VoxelModel() = default;
 
+float VoxelModel::getGridSize() const {
+    return m_gridSize;
+}
+
 glm::ivec3 VoxelModel::worldToGrid(const glm::vec3 position) const {
     return { glm::floor(position / m_gridSize) };
 }
