@@ -1,7 +1,7 @@
 #include "editor.hpp"
 
 #include "core/file_system/project_file_handler.hpp"
-#include "core/platform/playtest_launcher.hpp"
+#include "platform/playtest_launcher.hpp"
 #include "core/editor_ui/tree_view.hpp"
 
 #include <algorithm>

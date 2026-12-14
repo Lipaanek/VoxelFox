@@ -45,7 +45,7 @@ SRCS = \
 	src/main.cpp \
 	src/core/project_settings.cpp \
 	src/core/engine_settings.cpp \
-	src/core/platform/windows/playtest_launcher.cpp \
+	src/platform/windows/playtest_launcher.cpp \
 	src/core/scene/scene_manager.cpp \
 	src/core/scene/scene.cpp \
 	src/core/scene/environment.cpp \
@@ -130,6 +130,7 @@ TEST_SRCS = \
 	tests/test_node_properties.cpp \
 	tests/test_scene_file_handler.cpp \
 	tests/test_fs_filtering.cpp \
+	tests/test_windows_command_line.cpp \
 
 
 TEST_OBJS = $(TEST_SRCS:tests/%.cpp=$(OBJDIR)/%.o)

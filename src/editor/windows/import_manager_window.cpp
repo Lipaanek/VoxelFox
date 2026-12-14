@@ -5,7 +5,7 @@
 
 ImportManagerWindow::ImportManagerWindow() : GuiWindow("Import Manager", ImGuiWindowFlags_NoDocking) {
         i_engineEventBus.subscribe<FilesDroppedEvent>("engine.input.files_dropped", [this](const FilesDroppedEvent& event) {
-                m_pendingDrops.push_back(PendingDrop{ event.s_x, event.s_y, event.s_files });
+                m_pendingDrops.push_back(PendingDrop { event.s_x, event.s_y, event.s_files });
         }, this);
 }
 
