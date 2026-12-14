@@ -35,5 +35,7 @@ Precompiled releases are available on the [Releases](https://github.com/Lipaanek
 > A precompiled `.exe` is currently available in the latest release.
 
 ![GitHub tag](https://img.shields.io/github/v/tag/Lipaanek/VoxelFox)
+![GitHub Issues](https://img.shields.io/github/issues/Lipaanek/VoxelFox)
+
 
 <img width="100%" alt="VoxelFox editor" src="https://github.com/user-attachments/assets/a2d8930d-3f96-4dcf-8934-f72a03e66fcd" />
