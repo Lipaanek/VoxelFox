@@ -16,7 +16,7 @@ VoxelFox also includes a **voxelizer** tool that makes it easy to convert 3D mod
 
 ## Open Source & Free to Use
 
-VoxelFox is open source and developed by [Lipaanek](https://github.com/Lipaanek). The project is released under the [MIT License](https://github.com/Lipaanek/VoxelFox/blob/main/LICENSE).
+VoxelFox is open source and developed by [Lipaanek](https://github.com/Lipaanek). The project is released under the [GNU AGPL-3.0 License](https://github.com/Lipaanek/VoxelFox/blob/main/LICENSE).
 
 There are **no royalties, licensing fees, or strings attached**. You are free to use VoxelFox in your own projects, including commercial games.
 
