@@ -1,21 +1,16 @@
 #include "input_system.hpp"
 
 #include <stdexcept>
-#include <bits/fs_path.h>
-
+#include <filesystem>
 #include "core/window/window.hpp"
 #include <GLFW/glfw3.h>
 
 #include "core/engine_global.hpp"
 
-namespace std::filesystem::__cxx11 {
-        class path;
-}
-
 InputSystem::InputSystem(Window &window)
         : m_window(window.getHandle()),
           m_callbackContext(&window.m_callbackContext),
-          m_rawInputState{
+          m_rawInputState {
                   this->m_heldKeys,
                   this->m_pressedKeys,
                   this->m_releasedKeys,
@@ -37,6 +32,21 @@ InputSystem::InputSystem(Window &window)
         glfwSetScrollCallback(this->m_window, scrollCallback);
 
         glfwGetCursorPos(this->m_window, &this->m_lastMouseX, &this->m_lastMouseY);
+        glfwSetDropCallback(this->m_window, [](GLFWwindow* glfwWindow, const int count, const char** paths) {
+                double x, y;
+                glfwGetCursorPos(glfwWindow, &x, &y);
+
+                std::vector<std::filesystem::path> files;
+                for (int i = 0; i < count; ++i) {
+                        files.emplace_back(paths[i]);
+                }
+
+                i_engineEventBus.emit("engine.input.files_dropped", FilesDroppedEvent {
+                        x,
+                        y,
+                        files
+                });
+        });
 }
 
 InputSystem::~InputSystem() {
@@ -50,21 +60,6 @@ InputSystem::~InputSystem() {
         glfwSetMouseButtonCallback(this->m_window, nullptr);
         glfwSetCursorPosCallback(this->m_window, nullptr);
         glfwSetScrollCallback(this->m_window, nullptr);
-        glfwSetDropCallback(this->m_window, [](GLFWwindow* window, const int count, const char** paths) {
-                double x, y;
-                glfwGetCursorPos(window, &x, &y);
-
-                std::vector<std::filesystem::__cxx11::path> files;
-                for (int i = 0; i < count; ++i) {
-                        files.emplace_back(paths[i]);
-                }
-
-                i_engineEventBus.emit("engine.input.files_dropped", FilesDroppedEvent {
-                        x,
-                        y,
-                        files
-                });
-        });
 }
 
 void InputSystem::beginInput() {

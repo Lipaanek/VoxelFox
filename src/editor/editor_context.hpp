@@ -1,12 +1,17 @@
 #pragma once
 
 #include "../core/scene/scene_manager.hpp"
-#include "project/project_session.hpp"
 #include "selection/selection_manager.hpp"
+
+struct WindowStates {
+        bool s_showImportManager = false;
+};
 
 struct EditorContext {
         SelectionManager s_selectionManager{};
         //ProjectSession s_projectSession;
+
+        WindowStates s_windowStates {};
 
         SceneManager &s_sceneManager;
         Window &s_window;

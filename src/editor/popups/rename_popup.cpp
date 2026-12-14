@@ -14,16 +14,17 @@ RenamePopup::RenamePopup(EditorContext &editorContext)
 }
 
 void RenamePopup::open() {
-        Scene *scene = m_editorContext.s_sceneManager.getCurrentScene();
-        Node *selectedNode = scene
-                                     ? m_editorContext.s_selectionManager.selectedNode(*scene)
-                                     : nullptr;
+        const auto* scene = m_editorContext.s_sceneManager.getCurrentScene();
+        const auto* selectedNode = scene ? m_editorContext.s_selectionManager.selectedNode(*scene) : nullptr;
+
         if (!selectedNode)
                 return;
 
         m_nameBuffer.fill('\0');
+
         const std::string &name = selectedNode->getName();
         const std::size_t copySize = std::min(name.size(), m_nameBuffer.size() - 1);
+
         std::copy_n(name.data(), copySize, m_nameBuffer.data());
         requestOpen();
 }
@@ -33,10 +34,8 @@ void RenamePopup::renderContents() {
         ImGui::InputText("Name", m_nameBuffer.data(), m_nameBuffer.size());
 
         if (ImGui::Button("Rename")) {
-                Scene *scene = m_editorContext.s_sceneManager.getCurrentScene();
-                Node *selectedNode = scene
-                                             ? m_editorContext.s_selectionManager.selectedNode(*scene)
-                                             : nullptr;
+                const auto* scene = m_editorContext.s_sceneManager.getCurrentScene();
+                const auto* selectedNode = scene ? m_editorContext.s_selectionManager.selectedNode(*scene) : nullptr;
 
                 if (selectedNode) {
                         m_editorContext.s_eventBus.emit(

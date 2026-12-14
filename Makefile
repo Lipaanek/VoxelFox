@@ -95,6 +95,8 @@ SRCS = \
 	src/core/file_system/scene_file_handler.cpp \
 	src/core/file_system/file_system_filtering.cpp \
 	src/editor/editor_application.cpp \
+	src/editor/windows/import_manager_window.cpp \
+	src/editor/bars/menu_bar.cpp \
 	src/editor/panels/editor_dock_layout.cpp \
 	src/editor/panels/scene_panel.cpp \
 	src/editor/panels/properties_panel.cpp \

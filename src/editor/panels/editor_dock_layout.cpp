@@ -20,11 +20,13 @@ void EditorDockLayout::render() const {
                         | ImGuiWindowFlags_NoBackground;
 
         ImGui::Begin("##EditorDockSpaceHost", nullptr, hostWindowFlags);
+
         const ImGuiID dockSpaceId = ImGui::GetID("Engine DockSpace");
+        const ImVec2 dockSpaceSize = ImGui::GetContentRegionAvail();
 
         if (ImGui::DockBuilderGetNode(dockSpaceId) == nullptr) {
                 ImGui::DockBuilderAddNode(dockSpaceId, ImGuiDockNodeFlags_DockSpace);
-                ImGui::DockBuilderSetNodeSize(dockSpaceId, viewport->WorkSize);
+                ImGui::DockBuilderSetNodeSize(dockSpaceId, dockSpaceSize);
 
                 ImGuiID left = 0;
                 ImGuiID main = dockSpaceId;
@@ -45,7 +47,7 @@ void EditorDockLayout::render() const {
 
         ImGui::DockSpace(
                 dockSpaceId,
-                ImVec2(0.0f, 0.0f),
+                dockSpaceSize,
                 ImGuiDockNodeFlags_PassthruCentralNode
         );
         ImGui::End();

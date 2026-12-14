@@ -1,17 +1,27 @@
 #pragma once
 
+#include <filesystem>
+#include <vector>
+
 #include "gui_window.hpp"
-#include "../editor_context.hpp"
 #include "../../core/engine_global.hpp"
 
 class ImportManagerWindow final : public GuiWindow {
 private:
-        EditorContext& m_editorContext;
-        FilesDroppedEvent* m_filesDroppedEvent = nullptr;
+        struct PendingDrop {
+                double x;
+                double y;
+                std::vector<std::filesystem::path> files;
+        };
+
+        std::vector<PendingDrop> m_pendingDrops;
+        std::vector<std::filesystem::path> m_droppedFiles;
 
 public:
-        explicit ImportManagerWindow(EditorContext& ctx);
+        ImportManagerWindow();
         ~ImportManagerWindow();
+
+        void render(bool& isOpen) override;
 
 protected:
         void renderWindow() override;

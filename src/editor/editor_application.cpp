@@ -27,7 +27,10 @@ EditorApplication::EditorApplication(
           }),
           m_uiRenderer(window),
           m_editorContext(sceneManager, window, inputSystem, camera, m_eventBus),
-          m_editorCommandDispatcher(m_editorContext) {
+          m_editorCommandDispatcher(m_editorContext),
+          m_menuBar(m_editorContext),
+          m_dockLayout(m_editorContext) {
+
         inputSystem.setEditorDefaultBindings();
 
         m_panels.emplace_back(std::make_unique<ScenePanel>(m_editorContext));
@@ -36,7 +39,7 @@ EditorApplication::EditorApplication(
 
         m_editorScripts.emplace_back(std::make_unique<LuaScript>(m_luaEngine));
 
-        auto &script = *m_editorScripts.back();
+        auto& script = *m_editorScripts.back();
         const auto scriptResult = script.setScript(
                 "assets/scripts/camera_inputs.lua",
                 {"editor"}
@@ -84,13 +87,16 @@ void EditorApplication::update(const float dt) {
 void EditorApplication::render() {
         Environment::render();
 
-        const UICaptureState captureBeforeRender = m_uiRenderer.begin();
-        m_inputSystem.setUICapture(captureBeforeRender.mouse, captureBeforeRender.keyboard);
+        const auto [beforeMouse, beforeKeyboard] = m_uiRenderer.begin();
+        m_inputSystem.setUICapture(beforeMouse, beforeKeyboard);
+
+        m_menuBar.render();
 
         m_dockLayout.render();
         for (const auto &panel: m_panels)
                 panel->render();
+        m_importManagerWindow.render(m_editorContext.s_windowStates.s_showImportManager);
 
-        const UICaptureState captureAfterRender = m_uiRenderer.end();
-        m_inputSystem.setUICapture(captureAfterRender.mouse, captureAfterRender.keyboard);
+        const auto [afterMouse, afterKeyboard] = m_uiRenderer.end();
+        m_inputSystem.setUICapture(afterMouse, afterKeyboard);
 }
