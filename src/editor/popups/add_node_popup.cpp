@@ -50,7 +50,7 @@ void AddNodePopup::drawNodeType(const SceneNodeType nodeType) {
         constexpr float iconSize = 16.0f;
         constexpr float rowHeight = 20.0f;
 
-        ImGui::Image(EditorIcons::getIcon(nodeType), ImVec2(iconSize, iconSize));
+        ImGui::Image(EditorIcons::getIconByNodeType(nodeType), ImVec2(iconSize, iconSize));
 
         if (ImGui::IsItemClicked())
                 m_selectedNodeType = nodeType;

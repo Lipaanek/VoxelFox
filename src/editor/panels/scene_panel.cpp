@@ -67,7 +67,7 @@ void ScenePanel::drawNode(Node *node, Node *selectedNode, const bool defaultOpen
         const EditorUI::TreeView::Item item{
                 .id = itemId,
                 .label = node->getName().c_str(),
-                .icon = EditorIcons::getIcon(node),
+                .icon = EditorIcons::getIconByNode(node),
                 .hasChildren = node->hasChildren(),
                 .selected = node == selectedNode,
                 .defaultOpen = defaultOpen,

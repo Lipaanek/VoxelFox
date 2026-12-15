@@ -7,6 +7,7 @@
 #include "../events/scene_events.hpp"
 #include "../../core/scene/scene.hpp"
 #include "../../nodes/node.hpp"
+#include "editor/resources/editor_icons.hpp"
 
 RenamePopup::RenamePopup(EditorContext &editorContext)
         : ModalPopup("Rename Node###RenameNodePopup"),
@@ -33,7 +34,7 @@ void RenamePopup::renderContents() {
         ImGui::SetNextItemWidth(280.0f);
         ImGui::InputText("Name", m_nameBuffer.data(), m_nameBuffer.size());
 
-        if (ImGui::Button("Rename")) {
+        if (ImGui::ImageButton("Rename", EditorIcons::getIconByName("check"), ImVec2 { 16, 16 })) {
                 const auto* scene = m_editorContext.s_sceneManager.getCurrentScene();
                 const auto* selectedNode = scene ? m_editorContext.s_selectionManager.selectedNode(*scene) : nullptr;
 
@@ -51,6 +52,6 @@ void RenamePopup::renderContents() {
         }
 
         ImGui::SameLine();
-        if (ImGui::Button("Cancel"))
+        if (ImGui::ImageButton("Cancel", EditorIcons::getIconByName("cancel"), ImVec2 { 16, 16 }))
                 ImGui::CloseCurrentPopup();
 }

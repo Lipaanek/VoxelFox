@@ -10,7 +10,9 @@ inline ResourceManager i_iconResourceManager{};
 using TextureID = unsigned int;
 
 namespace EditorIcons {
-        TextureID getIcon(const Node *node);
+        TextureID getIconByNode(const Node *node);
 
-        TextureID getIcon(SceneNodeType nodeType);
+        TextureID getIconByNodeType(SceneNodeType nodeType);
+
+        TextureID getIconByName(const std::string& iconName);
 }

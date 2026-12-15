@@ -46,16 +46,20 @@ namespace {
 }
 
 namespace EditorIcons {
-        TextureID getIcon(const Node *node) {
+        TextureID getIconByNode(const Node *node) {
                 if (!node)
                         return 0;
 
                 return loadIcon(getNodeIconName(node));
         }
 
-        TextureID getIcon(const SceneNodeType nodeType) {
+        TextureID getIconByNodeType(const SceneNodeType nodeType) {
                 const SceneNodeTypeInfo *info = findSceneNodeTypeInfo(nodeType);
 
                 return info ? loadIcon(info->iconName) : loadIcon("node");
+        }
+
+        TextureID getIconByName(const std::string& iconName) {
+                return loadIcon(iconName);
         }
 }
