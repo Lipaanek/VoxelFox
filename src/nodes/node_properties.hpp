@@ -14,7 +14,14 @@ class Node;
 
 enum class NodePropertyFlags {
         None = 0,
-        ReadOnly = 1 << 0
+        ReadOnly = 1 << 0,
+        ResourcePicker = 1 << 1,
+};
+
+enum class NodePropertyResourceType {
+        None,
+        Mesh,
+        Texture,
 };
 
 struct NodePropertyDescriptor {
@@ -22,9 +29,19 @@ struct NodePropertyDescriptor {
         std::string label;
         std::type_index valueType{typeid(void)};
         NodePropertyFlags flags = NodePropertyFlags::None;
+        NodePropertyResourceType resourceType = NodePropertyResourceType::None;
         std::function<std::any(const Node &)> getValue;
         std::function<bool(Node &, const std::any &)> setValue;
 };
+
+inline bool hasNodePropertyFlag(
+        const NodePropertyFlags flags,
+        const NodePropertyFlags expected
+) {
+        const auto flagValue = static_cast<unsigned int>(flags);
+        const auto expectedValue = static_cast<unsigned int>(expected);
+        return (flagValue & expectedValue) != 0;
+}
 
 inline void addNodeProperty(
         std::vector<NodePropertyDescriptor> &properties,
@@ -50,7 +67,8 @@ NodePropertyDescriptor makeNodeProperty(
         const char *label,
         Getter getter,
         Setter setter,
-        const NodePropertyFlags flags = NodePropertyFlags::None
+        const NodePropertyFlags flags = NodePropertyFlags::None,
+        const NodePropertyResourceType resourceType = NodePropertyResourceType::None
 ) {
         using Value = std::remove_cvref_t<std::invoke_result_t<Getter, const Owner &> >;
 
@@ -59,12 +77,13 @@ NodePropertyDescriptor makeNodeProperty(
         descriptor.label = label;
         descriptor.valueType = std::type_index(typeid(Value));
         descriptor.flags = flags;
+        descriptor.resourceType = resourceType;
         descriptor.getValue = [getter](const Node &node) -> std::any {
                 return std::any(std::invoke(getter, static_cast<const Owner &>(node)));
         };
 
         if constexpr (!std::is_same_v<std::decay_t<Setter>, std::nullptr_t>) {
-                if (flags != NodePropertyFlags::ReadOnly) {
+                if (!hasNodePropertyFlag(flags, NodePropertyFlags::ReadOnly)) {
                         descriptor.setValue = [setter](Node &node, const std::any &value) {
                                 const auto *typedValue = std::any_cast<Value>(&value);
                                 if (!typedValue)
@@ -81,6 +100,9 @@ NodePropertyDescriptor makeNodeProperty(
 
 #define NODE_PROPERTY(Type, key, label, getter, setter, flags) \
     makeNodeProperty<Type>(key, label, getter, setter, flags)
+
+#define NODE_RESOURCE_PROPERTY(Type, key, label, getter, setter, resourceType) \
+    makeNodeProperty<Type>(key, label, getter, setter, NodePropertyFlags::ResourcePicker, resourceType)
 
 #define NODE_PROPERTIES_ROOT(Type, ...) \
 public: \

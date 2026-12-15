@@ -17,7 +17,7 @@ namespace EngineSettings {
 
         void set(const std::string &registryName, const SettingsDescriptor &_descriptor);
 
-        void loadEngineSettings(const std::filesystem::path &filePath);
+        void loadEngineSettings(const Path &filePath);
 }
 
 #define CONCAT_IMPL(a, b) a##b
@@ -42,5 +42,5 @@ ENGINE_SETTINGS(
         "Graphics",
         "V-Sync",
         SettingsFlags::None,
-        true
+        false
 );

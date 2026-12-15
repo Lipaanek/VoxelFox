@@ -113,12 +113,12 @@ namespace EngineSettings {
                                PrefixGroupSettingsChangedEvent(descriptor->s_registryName));
         }
 
-        void loadEngineSettings(const std::filesystem::path &filePath) {
+        void loadEngineSettings(const Path &filePath) {
                 const Util::File file{filePath};
 
-                ProjectFileHandler handler{ProjectFile{.file = file}};
+                const ProjectFileHandler handler { ProjectFile { .file = file } };
 
-                engineFileHandler = std::move(handler);
+                engineFileHandler = handler;
                 engineFileHandler.load();
 
                 applyEngineSettings(engineFileHandler.getEnv());

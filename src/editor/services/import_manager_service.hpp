@@ -22,7 +22,7 @@ struct ImportFormatFilter {
 
 class ImportManagerService final : public Service {
 private:
-        std::vector<std::filesystem::path> m_droppedFiles;
+        std::vector<Path> m_droppedFiles;
         std::vector<ImportFormatFilter> m_importFormats;
 
         void clearSelection();

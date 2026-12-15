@@ -20,7 +20,7 @@ namespace ResourceSaver {
                 saveMesh(refs.objectFile, refs.materialFile);
         }
 
-        void saveMesh(const std::filesystem::path &objectFile, const std::filesystem::path &materialFile) {
+        void saveMesh(const Path &objectFile, const Path &materialFile) {
                 const auto projectRoot = ProjectSettings::get<std::string>("runtime/project.path");
                 if (!projectRoot || projectRoot->empty()) {
                         Util::Log::error("Cannot save mesh resource without an active project");

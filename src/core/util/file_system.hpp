@@ -13,18 +13,20 @@
 #include <type_traits>
 #include <utility>
 
-namespace Util {
-        std::filesystem::path getAPPDATADir();
+#include "path.hpp"
 
-        bool isDirectory(const std::filesystem::path &path);
+namespace Util {
+        Path getAPPDATADir();
+
+        bool isDirectory(const Path &path);
 
         class File {
         public:
-                explicit File(std::filesystem::path path);
+                explicit File(Path path);
 
                 static std::string read(const std::string &path);
 
-                [[nodiscard]] const std::filesystem::path &path() const noexcept;
+                [[nodiscard]] const Path &path() const noexcept;
 
                 File &writeText(std::string_view text);
 
@@ -71,7 +73,7 @@ namespace Util {
                 )
                 File &writeBinary(T value) {
                         using Unsigned = std::make_unsigned_t<T>;
-                        Unsigned encoded = static_cast<Unsigned>(value);
+                        auto encoded = static_cast<Unsigned>(value);
                         std::array<std::byte, sizeof(T)> bytes{};
                         for (std::size_t i = 0; i < bytes.size(); ++i) {
                                 bytes[i] = static_cast<std::byte>((encoded >> (i * 8)) & Unsigned{0xff});
@@ -123,12 +125,12 @@ namespace Util {
                 }
 
         private:
-                std::filesystem::path path_;
+                Path path_;
         };
 
         class Directory {
         public:
-                explicit Directory(std::filesystem::path path);
+                explicit Directory(Path path);
 
                 [[nodiscard]] Directory folder(const std::string &name) const;
 
@@ -179,9 +181,9 @@ namespace Util {
                         return *this;
                 }
 
-                [[nodiscard]] const std::filesystem::path &path() const noexcept;
+                [[nodiscard]] const Path &path() const noexcept;
 
         private:
-                std::filesystem::path path_;
+                Path path_;
         };
 }

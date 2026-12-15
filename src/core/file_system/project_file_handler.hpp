@@ -1,6 +1,7 @@
 #pragma once
 
 #include "project_file.hpp"
+#include "core/util/path.hpp"
 
 class ProjectFileHandler {
 private:
@@ -19,7 +20,7 @@ public:
 
         void load() const;
 
-        void load(const std::filesystem::path &filePath);
+        void load(const Path &filePath);
 
         void save() const;
 

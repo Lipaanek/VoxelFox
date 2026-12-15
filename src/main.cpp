@@ -1,9 +1,7 @@
 #include <memory>
 #include <filesystem>
 #include <format>
-#include <optional>
 #include <stdexcept>
-#include <string_view>
 #include <utility>
 
 #include "core/engine_settings.hpp"
@@ -15,49 +13,29 @@
 #include "core/scene/scene_manager.hpp"
 #include "core/util/util.hpp"
 #include "editor/editor_application.hpp"
+#include "project_hub/project_hub_application.hpp"
+#include "project_hub/project_hub_service.hpp"
+#include "project_hub/startup_options.hpp"
+#include "core/resources/resource_directories.hpp"
+#include "editor/project/project_session.hpp"
 
 namespace {
-        struct CommandLineOptions {
-                std::string_view mode = "--editor";
-                std::optional<std::filesystem::path> projectPath;
-        };
+        bool isEditorMode(const StartupMode mode) {
+                return mode == StartupMode::Editor;
+        }
 
-        CommandLineOptions parseArguments(const int argc, char *argv[]) {
-                CommandLineOptions options;
-                bool modeSpecified = false;
-                for (int i = 1; i < argc; ++i) {
-                        const std::string_view argument = argv[i];
-                        if (argument == "--editor" || argument == "--playback" || argument == "--export") {
-                                if (modeSpecified) {
-                                        throw std::invalid_argument("Specify only one run mode");
-                                }
-                                options.mode = argument;
-                                modeSpecified = true;
-                        } else if (argument == "--project") {
-                                if (options.projectPath.has_value() || i + 1 >= argc) {
-                                        throw std::invalid_argument("--project requires exactly one project root path");
-                                }
-                                options.projectPath = std::filesystem::path(argv[++i]);
-                        } else {
-                                throw std::invalid_argument(std::format("Unknown argument: {}", argument));
-                        }
-                }
-
-                if (options.projectPath.has_value() && options.mode == "--editor") {
-                        throw std::invalid_argument("--project can only be used with --playback or --export");
-                }
-
-                return options;
+        bool isProjectRuntimeMode(const StartupMode mode) {
+                return mode == StartupMode::Playback || mode == StartupMode::Export;
         }
 }
 
 int main(const int argc, char *argv[]) {
-        CommandLineOptions options;
+        StartupOptions options;
         try {
-                options = parseArguments(argc, argv);
+                options = parseStartupArguments(argc, argv);
         } catch (const std::exception &error) {
                 Util::Log::error(std::format(
-                        "{}\n Usage: voxelfox.exe [--editor|--playback|--export] [--project <project-root>]",
+                        "{}\n Usage: voxelfox.exe [--editor --project <project.vfp>|--playback [--project <project-root>]|--export [--project <project-root>]]",
                         error.what()
                 ));
                 return 1;
@@ -72,12 +50,33 @@ int main(const int argc, char *argv[]) {
 
         EngineSettings::loadEngineSettings(Util::getAPPDATADir() / "editor.cfg");
 
-        if (options.projectPath.has_value()) {
-                Util::Log::log(std::format("Project root path: {}", options.projectPath.value().string()));
+        if (isEditorMode(options.mode)) {
+                try {
+                        ProjectHubService projectHubService;
+                        options.projectPath = projectHubService.validateProjectFile(*options.projectPath);
+                        if (options.projectPath->empty())
+                                return 1;
+
+                        const Path projectRoot = options.projectPath->parent_path();
+                        ProjectSettings::loadProjectSettings(*options.projectPath);
+                        ProjectSettings::setProjectRoot(projectRoot);
+                        ResourceDirectories::getRawFolder(projectRoot);
+                } catch (const std::exception &error) {
+                        Util::Log::error(std::format("Could not initialize editor project: {}", error.what()));
+                        return 1;
+                }
         }
 
-        if (options.mode != "--editor" && options.projectPath.has_value()) {
-                ProjectSettings::loadProjectSettings(options.projectPath.value() / "project.vfp");
+        if (options.projectPath.has_value()) {
+                Util::Log::log(std::format(
+                        "{} path: {}",
+                        isEditorMode(options.mode) ? "Project file" : "Project root",
+                        options.projectPath->string()
+                ));
+        }
+
+        if (isProjectRuntimeMode(options.mode) && options.projectPath.has_value()) {
+                ProjectSettings::loadProjectSettings(*options.projectPath / "project.vfp");
         }
 
         // Default editor settings
@@ -92,7 +91,12 @@ int main(const int argc, char *argv[]) {
 
         settings.msaaSamples = EngineSettings::get<int>("eng/window.msaa").value_or(settings.msaaSamples);
 
-        if (options.mode != "--editor" && options.projectPath.has_value()) {
+        if (options.mode == StartupMode::ProjectHub) {
+                settings.width = 900;
+                settings.height = 620;
+                settings.title = "VoxelFox Project Hub";
+                settings.displayMode = WindowDisplayMode::Windowed;
+        } else if (options.projectPath.has_value()) {
                 settings.width = ProjectSettings::get<int>("prs/window.width").value_or(settings.width);
                 settings.height = ProjectSettings::get<int>("prs/window.height").value_or(settings.height);
                 settings.msaaSamples = ProjectSettings::get<int>("prs/window.msaa").value_or(settings.msaaSamples);
@@ -117,14 +121,24 @@ int main(const int argc, char *argv[]) {
         SceneManager sceneManager(window, renderer, camera);
         InputSystem input(window);
         std::unique_ptr<Environment> currentEnvironment;
+        ProjectHubApplication *projectHub = nullptr;
 
-        if (options.mode == "--editor") {
+        if (isEditorMode(options.mode)) {
                 currentEnvironment = std::make_unique<EditorApplication>(
                         sceneManager,
                         window,
                         input,
                         camera
                 );
+        } else if (options.mode == StartupMode::ProjectHub) {
+                auto hub = std::make_unique<ProjectHubApplication>(EnvironmentObjects{
+                        .s_sceneManager = sceneManager,
+                        .s_window = window,
+                        .s_inputSystem = input,
+                        .s_camera = camera,
+                });
+                projectHub = hub.get();
+                currentEnvironment = std::move(hub);
         } else {
                 currentEnvironment = std::make_unique<Environment>(EnvironmentObjects{
                         .s_sceneManager = sceneManager,
@@ -134,7 +148,7 @@ int main(const int argc, char *argv[]) {
                 });
         }
 
-        if (options.mode != "--editor") {
+        if (isProjectRuntimeMode(options.mode)) {
                 auto scene = std::make_unique<Scene>();
                 if (!scene)
                         return 1;
@@ -144,7 +158,7 @@ int main(const int argc, char *argv[]) {
 
         double lastTime = glfwGetTime();
 
-        while (!window.shouldClose()) {
+        while (!window.shouldClose() && (!projectHub || !projectHub->shouldExit())) {
                 const double currentTime = glfwGetTime();
                 const auto dt = static_cast<float>(currentTime - lastTime);
                 lastTime = currentTime;

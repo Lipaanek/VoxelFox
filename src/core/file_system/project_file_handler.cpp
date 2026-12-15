@@ -39,12 +39,13 @@ void ProjectFileHandler::setEnvironment(ProjectFileEnvironment env) {
         this->m_projectFile.environment = std::move(env);
 }
 
-void ProjectFileHandler::load(const std::filesystem::path &filePath) {
+void ProjectFileHandler::load(const Path &filePath) {
         ProjectFile pendingProject{
                 .file = Util::File(filePath),
                 .environment = {}
         };
-        ProjectFileHandler pendingHandler{pendingProject};
+
+        const ProjectFileHandler pendingHandler{pendingProject};
         pendingHandler.load();
         pendingProject.environment = pendingHandler.getEnv();
         m_projectFile = std::move(pendingProject);

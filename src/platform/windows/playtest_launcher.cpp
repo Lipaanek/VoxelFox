@@ -9,6 +9,7 @@
 #include <system_error>
 #include <vector>
 
+#include "editor/project/project_session.hpp"
 #include "platform/windows/detail/command_line.hpp"
 
 namespace {
@@ -22,16 +23,16 @@ namespace {
                 );
         }
 
-        std::filesystem::path getExecutablePath() {
+        Path getExecutablePath() {
                 std::vector<wchar_t> buffer(260);
                 while (true) {
-                        const DWORD bufferSize = static_cast<DWORD>(buffer.size());
-                        const DWORD executableLength = GetModuleFileNameW(nullptr, buffer.data(), bufferSize);
+                        const auto bufferSize = static_cast<DWORD>(buffer.size());
+                        const auto executableLength = GetModuleFileNameW(nullptr, buffer.data(), bufferSize);
                         if (executableLength == 0)
                                 throwLastWindowsError("Could not determine the VoxelFox executable path");
 
                         if (executableLength < bufferSize)
-                                return std::filesystem::path(std::wstring(buffer.data(), executableLength));
+                                return Path(std::wstring(buffer.data(), executableLength));
 
                         if (buffer.size() == kMaxExecutablePathLength)
                                 throw std::runtime_error(
@@ -47,8 +48,8 @@ namespace {
         }
 
         std::wstring buildPlaytestCommandLine(
-                const std::filesystem::path &executablePath,
-                const std::filesystem::path &projectRoot
+                const Path &executablePath,
+                const Path &projectRoot
         ) {
                 std::wstring commandLine =
                         Platform::Windows::detail::quoteCommandLineArgument(executablePath.native());
@@ -75,7 +76,7 @@ namespace {
         };
 
         void launchProcess(
-                const std::filesystem::path &executablePath,
+                const Path &executablePath,
                 std::wstring commandLine
         ) {
                 STARTUPINFOW startupInfo{};
@@ -102,9 +103,9 @@ namespace {
 }
 
 namespace Platform {
-        void launchPlaytest(const std::filesystem::path &projectRoot) {
-                const std::filesystem::path executablePath = getExecutablePath();
-                const std::filesystem::path absoluteProjectRoot =
+        void launchPlaytest(const Path &projectRoot) {
+                const Path executablePath = getExecutablePath();
+                const Path absoluteProjectRoot =
                                 std::filesystem::absolute(projectRoot).lexically_normal();
 
                 launchProcess(executablePath, buildPlaytestCommandLine(executablePath, absoluteProjectRoot));

@@ -1,6 +1,7 @@
 #include "catch_amalgamated.hpp"
 
 #include "nodes/light_3d.hpp"
+#include "nodes/mesh_instance_3d.hpp"
 #include "nodes/voxel.hpp"
 #include "nodes/voxel_model.hpp"
 
@@ -44,6 +45,16 @@ TEST_CASE("Node property lists include inherited properties and expose typed acc
     CHECK(sizeProperty->setValue(voxel, std::any { 2.5f }));
     CHECK(voxel.getSize() == 2.5f);
     CHECK_FALSE(sizeProperty->setValue(voxel, std::any { std::string { "wrong type" } }));
+}
+
+TEST_CASE("Mesh properties expose a mesh resource picker") {
+    MeshInstance3D mesh;
+    const NodePropertyDescriptor* meshProperty = findProperty(mesh, "mesh");
+
+    REQUIRE(meshProperty);
+    CHECK(hasNodePropertyFlag(meshProperty->flags, NodePropertyFlags::ResourcePicker));
+    CHECK(meshProperty->resourceType == NodePropertyResourceType::Mesh);
+    CHECK(meshProperty->setValue);
 }
 
 TEST_CASE("Node subclasses append their properties to the parent list") {

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/util/event.hpp"
+#include "editor/project/project_session.hpp"
 
 namespace ImportManagerEventNames {
         inline constexpr char FilesAccepted[] = "editor.import.files_accepted";
@@ -18,7 +19,7 @@ namespace ImportManagerEventNames {
 
 struct ImportFileGroupViewState {
         std::string s_label;
-        std::vector<std::filesystem::path> s_files;
+        std::vector<Path> s_files;
         bool s_required = false;
         bool s_multiple = false;
 };
@@ -38,10 +39,10 @@ struct ImportManagerViewState {
 };
 
 struct ImportFilesAcceptedEvent final : Util::Event {
-        explicit ImportFilesAcceptedEvent(std::vector<std::filesystem::path> files)
+        explicit ImportFilesAcceptedEvent(std::vector<Path> files)
                 : s_files(std::move(files)) {}
 
-        std::vector<std::filesystem::path> s_files;
+        std::vector<Path> s_files;
 };
 
 struct ImportClearRequestedEvent final : Util::Event {};

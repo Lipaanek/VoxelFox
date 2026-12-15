@@ -2,6 +2,8 @@
 
 #include <filesystem>
 
+#include "editor/project/project_session.hpp"
+
 namespace Platform {
-        void launchPlaytest(const std::filesystem::path &projectRoot);
+        void launchPlaytest(const Path &projectRoot);
 }

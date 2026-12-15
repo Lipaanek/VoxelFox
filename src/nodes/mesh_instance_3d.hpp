@@ -26,8 +26,8 @@ public:
         NODE_PROPERTIES(
                                 MeshInstance3D,
                                 Node3D,
-                                NODE_PROPERTY (MeshInstance3D, "mesh", "Mesh", &MeshInstance3D::getMesh,
- &MeshInstance3D::setMesh, NodePropertyFlags::None),
+                                NODE_RESOURCE_PROPERTY(MeshInstance3D, "mesh", "Mesh", &MeshInstance3D::getMesh,
+ &MeshInstance3D::setMesh, NodePropertyResourceType::Mesh),
                         NODE_PROPERTY(MeshInstance3D, "color", "Color", &MeshInstance3D::getColor,
  &MeshInstance3D::setColor, NodePropertyFlags::None)
         )

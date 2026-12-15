@@ -1,12 +1,17 @@
 #pragma once
 
 #include "panel.hpp"
+#include "../services/resource_picker_service.hpp"
+
+#include <array>
 
 class EditorContext;
 
 class PropertiesPanel final : public Panel {
 private:
         EditorContext &m_editorContext;
+        ResourcePickerService m_resourcePickerService;
+        std::array<char, 256> m_resourceSearch{};
 
 public:
         explicit PropertiesPanel(EditorContext &editorContext);

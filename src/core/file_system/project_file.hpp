@@ -1,11 +1,10 @@
 #pragma once
 
 #include <string>
-#include <variant>
 #include <unordered_map>
 
 #include "voxelfox_file_handler.hpp"
-#include "../util/file_system.hpp"
+#include "core/scripting/lua_engine.hpp"
 
 using VariableValue = FieldValue;
 using ProjectSection = std::unordered_map<std::string, VariableValue>;

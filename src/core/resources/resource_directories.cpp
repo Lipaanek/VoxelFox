@@ -8,17 +8,17 @@ system ("pause"); // Only works on Windows
 #endif
 
 namespace {
-        Util::Directory getEngineFolder(const std::filesystem::path &projectRoot) {
+        Util::Directory getEngineFolder(const Path &projectRoot) {
                 return Util::Directory(projectRoot).folder(".engine");
         }
 }
 
 namespace ResourceDirectories {
-        Util::Directory getRawFolder(const std::filesystem::path &projectRoot) {
+        Util::Directory getRawFolder(const Path &projectRoot) {
                 return getEngineFolder(projectRoot).folder("raw");
         }
 
-        Util::Directory getTypeFolder(const std::filesystem::path &projectRoot, const std::string &folderName) {
+        Util::Directory getTypeFolder(const Path &projectRoot, const std::string &folderName) {
                 return getEngineFolder(projectRoot).folder(folderName);
         }
 

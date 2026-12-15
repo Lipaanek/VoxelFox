@@ -6,19 +6,20 @@
 #include <GLFW/glfw3.h>
 
 #include "core/engine_global.hpp"
+#include "editor/project/project_session.hpp"
 
 InputSystem::InputSystem(Window &window)
         : m_window(window.getHandle()),
           m_callbackContext(&window.m_callbackContext),
           m_rawInputState {
-                  this->m_heldKeys,
-                  this->m_pressedKeys,
-                  this->m_releasedKeys,
-                  this->m_heldButtons,
-                  this->m_pressedButtons,
-                  this->m_releasedButtons,
-                  this->m_mouseDelta,
-                  this->m_scrollDelta
+                  .heldKeys = this->m_heldKeys,
+                  .pressedKeys = this->m_pressedKeys,
+                  .releasedKeys = this->m_releasedKeys,
+                  .heldButtons = this->m_heldButtons,
+                  .pressedButtons = this->m_pressedButtons,
+                  .releasedButtons = this->m_releasedButtons,
+                  .mouseDelta = this->m_mouseDelta,
+                  .scrollDelta = this->m_scrollDelta
           } {
         if (!this->m_window)
                 throw std::invalid_argument("InputSystem requires a valid window");
@@ -36,7 +37,7 @@ InputSystem::InputSystem(Window &window)
                 double x, y;
                 glfwGetCursorPos(glfwWindow, &x, &y);
 
-                std::vector<std::filesystem::path> files;
+                std::vector<Path> files;
                 for (int i = 0; i < count; ++i) {
                         files.emplace_back(paths[i]);
                 }
@@ -87,7 +88,7 @@ void InputSystem::setEditorDefaultBindings() {
 
         this->addBinding(
                 "rotate_focus",
-                {ActionType::Bool, InputSource::MouseButton, 0, GLFW_MOUSE_BUTTON_RIGHT},
+                {.s_type = ActionType::Bool, .s_src = InputSource::MouseButton, .s_key = 0, .s_button = GLFW_MOUSE_BUTTON_RIGHT},
                 scope
         );
 

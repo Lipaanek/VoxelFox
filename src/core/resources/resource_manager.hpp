@@ -46,6 +46,11 @@ public:
 
         void unload(ResourceID id);
 
+        [[nodiscard]] std::shared_ptr<Resource> getResourceByID(const ResourceID id) const {
+                const auto it = m_cache.find(id);
+                return it == m_cache.end() ? std::shared_ptr<Resource>{} : it->second;
+        }
+
         template<typename T>
         std::shared_ptr<T> getResource(const ResourceID id) const {
                 static_assert(std::is_base_of_v<Resource, T>);

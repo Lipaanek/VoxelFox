@@ -92,7 +92,7 @@ namespace ProjectSettings {
                                PrefixGroupSettingsChangedEvent(descriptor->s_registryName));
         }
 
-        void setProjectRoot(const std::filesystem::path &projectRoot) {
+        void setProjectRoot(const Path &projectRoot) {
                 set("runtime/project.path", SettingsDescriptor{
                             .s_registryName = "runtime/project.path",
                             .s_sectionName = "",
@@ -103,8 +103,8 @@ namespace ProjectSettings {
                     });
         }
 
-        void loadProjectSettings(const std::filesystem::path &filepath) {
-                ProjectFileHandler handler{ProjectFile{.file = Util::File(filepath)}};
+        void loadProjectSettings(const Path &filepath) {
+                const ProjectFileHandler handler { ProjectFile { .file = Util::File(filepath) } };
                 handler.load();
 
                 const ProjectFileEnvironment environment = handler.getEnv();

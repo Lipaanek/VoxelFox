@@ -10,8 +10,8 @@
 #include "util.hpp"
 
 namespace {
-        std::filesystem::path childPath(const std::filesystem::path &parent, const std::string &name) {
-                const std::filesystem::path child(name);
+        Path childPath(const Path &parent, const std::string &name) {
+                const Path child(name);
                 if (name.empty() || child == "." || child == ".." || child.has_parent_path()
                     || child.has_root_name() || child.has_root_directory()) {
                         throw std::invalid_argument(std::format("Expected a single path component, got: {}", name));
@@ -19,22 +19,20 @@ namespace {
                 return parent / child;
         }
 
-        void prepareParentDirectory(const std::filesystem::path &path) {
+        void prepareParentDirectory(const Path &path) {
                 const auto parent = path.parent_path();
                 if (!parent.empty())
                         std::filesystem::create_directories(parent);
         }
 
-        void writeBytes(const std::filesystem::path &path, const std::span<const std::byte> bytes,
-                        const std::ios::openmode mode) {
+        void writeBytes(const Path &path, const std::span<const std::byte> bytes, const std::ios::openmode mode) {
                 prepareParentDirectory(path);
                 std::ofstream output(path, mode | std::ios::binary);
                 if (!output.is_open())
                         throw std::runtime_error(std::format("Cannot open file for writing: {}", path.string()));
 
                 if (!bytes.empty())
-                        output.write(reinterpret_cast<const char *>(bytes.data()),
-                                     static_cast<std::streamsize>(bytes.size()));
+                        output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
                 output.flush();
                 if (!output)
                         throw std::runtime_error(std::format("Failed writing file: {}", path.string()));
@@ -42,7 +40,7 @@ namespace {
 }
 
 namespace Util {
-        std::filesystem::path getAPPDATADir() {
+        Path getAPPDATADir() {
                 const auto appdataPath = std::getenv("APPDATA");
 
                 if (!appdataPath) {
@@ -50,15 +48,14 @@ namespace Util {
                         return "";
                 }
 
-                return std::filesystem::path(appdataPath) / "VoxelFox";
+                return Path(appdataPath) / "VoxelFox";
         }
 
-        bool isDirectory(const std::filesystem::path &path) {
+        bool isDirectory(const Path &path) {
                 return std::filesystem::is_directory(path);
         }
 
-        File::File(std::filesystem::path path)
-                : path_(std::move(path)) {
+        File::File(Path path) : path_(std::move(path)) {
                 if (this->path_.empty())
                         throw std::invalid_argument("File path cannot be empty");
         }
@@ -77,7 +74,7 @@ namespace Util {
                 return contents;
         }
 
-        const std::filesystem::path &File::path() const noexcept {
+        const Path &File::path() const noexcept {
                 return this->path_;
         }
 
@@ -147,7 +144,7 @@ namespace Util {
                 return appendBinary(std::bit_cast<std::uint64_t>(value));
         }
 
-        Directory::Directory(std::filesystem::path path)
+        Directory::Directory(Path path)
                 : path_(std::move(path)) {
                 if (this->path_.empty())
                         throw std::invalid_argument("Directory path cannot be empty");
@@ -192,7 +189,7 @@ namespace Util {
                 return *this;
         }
 
-        const std::filesystem::path &Directory::path() const noexcept {
+        const Path &Directory::path() const noexcept {
                 return this->path_;
         }
 }

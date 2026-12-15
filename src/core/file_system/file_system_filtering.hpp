@@ -3,9 +3,7 @@
 #include <string>
 #include <vector>
 
-namespace std::filesystem::__cxx11 {
-        class path;
-}
+#include "editor/project/project_session.hpp"
 
 struct FileSystemFilter {
         std::vector<std::string> s_excludedDirectories{};
@@ -42,5 +40,5 @@ inline auto filter = FileSystemFilter{
 };
 
 namespace FileFiltering {
-        bool isExcluded(const std::filesystem::__cxx11::path &path);
+        bool isExcluded(const Path &path);
 }

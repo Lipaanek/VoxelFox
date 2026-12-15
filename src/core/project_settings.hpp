@@ -104,9 +104,9 @@ namespace ProjectSettings {
 
         void set(const std::string &registryName, const SettingsDescriptor &_descriptor);
 
-        void setProjectRoot(const std::filesystem::path &projectRoot);
+        void setProjectRoot(const Path &projectRoot);
 
-        void loadProjectSettings(const std::filesystem::path &filepath);
+        void loadProjectSettings(const Path &filepath);
 }
 
 struct SettingsRegistrar {

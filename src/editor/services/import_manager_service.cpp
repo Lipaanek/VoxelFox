@@ -11,7 +11,7 @@
 #include "../editor_context.hpp"
 
 namespace {
-        std::string lowercaseExtension(const std::filesystem::path& path) {
+        std::string lowercaseExtension(const Path& path) {
                 std::string extension = path.extension().string();
                 std::ranges::transform(extension,
                                        extension.begin(),
@@ -21,20 +21,20 @@ namespace {
                 return extension;
         }
 
-        bool matchesFilter(const std::filesystem::path& path, const ImportFileFilter& filter) {
+        bool matchesFilter(const Path& path, const ImportFileFilter& filter) {
                 const std::string extension = lowercaseExtension(path);
                 return std::ranges::find(filter.s_extensions, extension) != filter.s_extensions.end();
         }
 
         struct FormatCandidates {
                 const ImportFormatFilter* s_format;
-                std::vector<std::filesystem::path> s_sourceFiles;
-                std::vector<std::vector<std::filesystem::path>> s_dependencies;
-                std::vector<std::filesystem::path> s_otherFiles;
+                std::vector<Path> s_sourceFiles;
+                std::vector<std::vector<Path>> s_dependencies;
+                std::vector<Path> s_otherFiles;
         };
 
         std::vector<FormatCandidates> collectFormatCandidates(
-                const std::vector<std::filesystem::path>& files,
+                const std::vector<Path>& files,
                 const std::vector<ImportFormatFilter>& formats
         ) {
                 std::vector<FormatCandidates> candidates;
@@ -42,11 +42,11 @@ namespace {
                         FormatCandidates formatCandidates {
                                 &format,
                                 {},
-                                std::vector<std::vector<std::filesystem::path>>(format.s_dependencies.size()),
+                                std::vector<std::vector<Path>>(format.s_dependencies.size()),
                                 {}
                         };
 
-                        for (const std::filesystem::path& file : files) {
+                        for (const Path& file : files) {
                                 if (matchesFilter(file, format.s_source)) {
                                         formatCandidates.s_sourceFiles.push_back(file);
                                         continue;
@@ -107,14 +107,14 @@ namespace {
                 return selection;
         }
 
-        bool isRegularFile(const std::filesystem::path& path) {
+        bool isRegularFile(const Path& path) {
                 std::error_code error;
                 return std::filesystem::is_regular_file(path, error) && !error;
         }
 
         bool isValidSelection(
                 const ImportFileFilter& filter,
-                const std::vector<std::filesystem::path>& files
+                const std::vector<Path>& files
         ) {
                 if ((filter.s_required && files.empty()) || (!filter.s_multiple && files.size() > 1))
                         return false;
@@ -136,7 +136,7 @@ namespace {
 
         ImportFileGroupViewState makeGroupViewState(
                 const ImportFileFilter& filter,
-                const std::vector<std::filesystem::path>& files
+                const std::vector<Path>& files
         ) {
                 return {
                         filter.s_label,
@@ -149,7 +149,7 @@ namespace {
         void appendSelection(
                 std::string& message,
                 const ImportFileFilter& filter,
-                const std::vector<std::filesystem::path>& files
+                const std::vector<Path>& files
         ) {
                 message += std::format(", {}=", filter.s_label);
                 if (files.empty()) {
@@ -238,7 +238,7 @@ void ImportManagerService::importSelection() {
 
         Util::Log::log(message);
 
-        for (const std::filesystem::path& file : selected.s_otherFiles)
+        for (const Path& file : selected.s_otherFiles)
                 Util::Log::warning(std::format("Ignoring unsupported import file: {}", file.string()));
 
         m_droppedFiles.clear();

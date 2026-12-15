@@ -12,7 +12,7 @@ private:
         struct PendingDrop {
                 double x;
                 double y;
-                std::vector<std::filesystem::path> files;
+                std::vector<Path> files;
         };
 
         EditorContext& m_editorContext;
@@ -21,7 +21,7 @@ private:
 
 public:
         explicit ImportManagerWindow(EditorContext& editorContext);
-        ~ImportManagerWindow();
+        ~ImportManagerWindow() override;
 
         void render(bool& isOpen) override;
 

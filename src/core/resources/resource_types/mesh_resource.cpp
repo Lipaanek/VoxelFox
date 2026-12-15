@@ -70,13 +70,12 @@ bool MeshResource::loadFromFile(const ResourceLoadInfo &loadInfo) {
                 return false;
         }
 
-        const std::filesystem::path resourceDirectory =
-                        std::filesystem::path(data->s_resourcePath).parent_path();
+        const Path resourceDirectory = Path(data->s_resourcePath).parent_path();
         const auto resolveAssetPath = [&resourceDirectory](const std::string &path) {
                 if (path.empty())
                         return path;
 
-                std::filesystem::path assetPath(path);
+                Path assetPath(path);
                 if (assetPath.is_relative())
                         assetPath = resourceDirectory / assetPath;
                 return assetPath.lexically_normal().string();

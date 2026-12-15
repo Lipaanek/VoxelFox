@@ -89,17 +89,18 @@ void ImportManagerWindow::renderWindow() {
         );
 
         const ImVec2 viewportPos = ImGui::GetMainViewport()->Pos;
-        std::vector<std::filesystem::path> acceptedFiles;
-        for (const PendingDrop& drop : m_pendingDrops) {
+        std::vector<Path> acceptedFiles;
+        for (const auto&[x, y, files] : m_pendingDrops) {
                 const ImVec2 dropPosition(
-                        viewportPos.x + static_cast<float>(drop.x),
-                        viewportPos.y + static_cast<float>(drop.y)
+                        viewportPos.x + static_cast<float>(x),
+                        viewportPos.y + static_cast<float>(y)
                 );
+
                 if (dropPosition.x < targetMin.x || dropPosition.x > targetMax.x
                     || dropPosition.y < targetMin.y || dropPosition.y > targetMax.y)
                         continue;
 
-                acceptedFiles.insert(acceptedFiles.end(), drop.files.begin(), drop.files.end());
+                acceptedFiles.insert(acceptedFiles.end(), files.begin(), files.end());
         }
         m_pendingDrops.clear();
         if (!acceptedFiles.empty()) {
@@ -157,34 +158,34 @@ void ImportManagerWindow::renderWindow() {
                                         source.s_label.c_str(),
                                         source.s_files.size()
                                 );
-                                for (const std::filesystem::path& file : source.s_files)
+                                for (const Path& file : source.s_files)
                                         ImGui::TextWrapped("%s", file.filename().string().c_str());
                         }
 
-                        for (const ImportFileGroupViewState& dependency : format.s_dependencies) {
-                                const std::vector<std::filesystem::path>& files = dependency.s_files;
+                        for (const auto&[s_label, s_files, s_required, s_multiple] : format.s_dependencies) {
+                                const std::vector<Path>& files = s_files;
                                 if (files.size() == 1) {
                                         ImGui::TextWrapped(
                                                 "%s: %s",
-                                                dependency.s_label.c_str(),
+                                                s_label.c_str(),
                                                 files.front().filename().string().c_str()
                                         );
                                 } else if (files.empty()) {
                                         ImGui::TextDisabled(
                                                 "%s: %s",
-                                                dependency.s_label.c_str(),
-                                                dependency.s_required ? "required" : "optional"
+                                                s_label.c_str(),
+                                                s_required ? "required" : "optional"
                                         );
-                                } else if (!dependency.s_multiple) {
+                                } else if (!s_multiple) {
                                         ImGui::TextColored(
                                                 ImVec4(1.0f, 0.65f, 0.25f, 1.0f),
                                                 "%s: only one file is supported (%zu found)",
-                                                dependency.s_label.c_str(),
+                                                s_label.c_str(),
                                                 files.size()
                                         );
                                 } else {
-                                        ImGui::Text("%s: %zu files", dependency.s_label.c_str(), files.size());
-                                        for (const std::filesystem::path& file : files)
+                                        ImGui::Text("%s: %zu files", s_label.c_str(), files.size());
+                                        for (const Path& file : files)
                                                 ImGui::TextWrapped("%s", file.filename().string().c_str());
                                 }
                         }

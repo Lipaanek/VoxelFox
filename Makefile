@@ -46,6 +46,7 @@ SRCS = \
 	src/core/project_settings.cpp \
 	src/core/engine_settings.cpp \
 	src/platform/windows/playtest_launcher.cpp \
+	src/platform/windows/editor_launcher.cpp \
 	src/core/scene/scene_manager.cpp \
 	src/core/scene/scene.cpp \
 	src/core/scene/environment.cpp \
@@ -105,9 +106,12 @@ SRCS = \
 	src/editor/node_type.cpp \
 	src/editor/commands/editor_command_dispatcher.cpp \
 	src/editor/services/import_manager_service.cpp \
+	src/editor/services/resource_picker_service.cpp \
 	src/editor/popups/rename_popup.cpp \
 	src/editor/popups/add_node_popup.cpp \
 	src/editor/services/key_shortcuts.cpp \
+	src/project_hub/project_hub_service.cpp \
+	src/project_hub/project_hub_application.cpp \
 
 
 OBJS = $(SRCS:src/%.cpp=$(OBJDIR)/%.o)
@@ -133,6 +137,8 @@ TEST_SRCS = \
 	tests/test_scene_file_handler.cpp \
 	tests/test_fs_filtering.cpp \
 	tests/test_windows_command_line.cpp \
+	tests/test_startup_options.cpp \
+	tests/test_project_hub.cpp \
 
 
 TEST_OBJS = $(TEST_SRCS:tests/%.cpp=$(OBJDIR)/%.o)
