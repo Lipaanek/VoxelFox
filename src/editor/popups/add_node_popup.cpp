@@ -45,6 +45,8 @@ void AddNodePopup::drawNodeType(const SceneNodeType nodeType) {
         }
 
         const bool opened = ImGui::TreeNodeEx("##nodeType", flags);
+        if (ImGui::IsItemClicked())
+                m_selectedNodeType = nodeType;
 
         ImGui::SameLine();
         constexpr float iconSize = 16.0f;
@@ -59,28 +61,13 @@ void AddNodePopup::drawNodeType(const SceneNodeType nodeType) {
 
         const bool selected = m_selectedNodeType == nodeType;
 
-        if (ImGui::Selectable(info->name.data(), selected, ImGuiSelectableFlags_None, ImVec2(0.0f, rowHeight))) {
-                const auto *scene = m_editorContext.s_sceneManager.getCurrentScene();
-
-                const auto *parent = scene
-                                             ? m_editorContext.s_selectionManager.selectedNode(*scene)
-                                             : nullptr;
-
-                if (!parent && scene)
-                        parent = scene->getRoot();
-
-                if (parent) {
-                        m_editorContext.s_eventBus.emit(
-                                "editor.node.create_request",
-                                CreateNodeRequested{
-                                        parent->getInstanceId(),
-                                        nodeType
-                                }
-                        );
-
-                        ImGui::CloseCurrentPopup();
-                }
-        }
+        if (ImGui::Selectable(
+                    info->name.data(),
+                    selected,
+                    ImGuiSelectableFlags_NoAutoClosePopups,
+                    ImVec2(0.0f, rowHeight)
+            ))
+                m_selectedNodeType = nodeType;
 
         if (opened) {
                 for (const SceneNodeTypeInfo &child: getSceneNodeTypes()) {
@@ -98,7 +85,7 @@ void AddNodePopup::renderContents() {
         drawNodeType(SceneNodeType::Node);
 
         ImGui::Separator();
-        if (ImGui::Button("Create")) {
+        if (ImGui::ImageButton("CreateNode", EditorIcons::getIconByName("check"), ImVec2 { 16, 16 })) {
                 const auto *scene = m_editorContext.s_sceneManager.getCurrentScene();
                 const auto *parent = scene
                                              ? m_editorContext.s_selectionManager.selectedNode(*scene)
