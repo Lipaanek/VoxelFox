@@ -118,6 +118,6 @@ void AddNodePopup::renderContents() {
         }
 
         ImGui::SameLine();
-        if (ImGui::Button("Cancel"))
+        if (ImGui::ImageButton("Cancel", EditorIcons::getIconByName("cancel"), ImVec2 { 16, 16 }))
                 ImGui::CloseCurrentPopup();
 }
