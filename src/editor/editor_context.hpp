@@ -5,6 +5,7 @@
 
 struct WindowStates {
         bool s_showImportManager = false;
+        bool s_saveProject = false;
 };
 
 struct EditorContext {

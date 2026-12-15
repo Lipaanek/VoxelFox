@@ -106,6 +106,7 @@ SRCS = \
 	src/editor/commands/editor_command_dispatcher.cpp \
 	src/editor/popups/rename_popup.cpp \
 	src/editor/popups/add_node_popup.cpp \
+	src/editor/services/key_shortcuts.cpp \
 
 
 OBJS = $(SRCS:src/%.cpp=$(OBJDIR)/%.o)
