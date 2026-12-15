@@ -1,125 +1,33 @@
 #include "import_manager_window.hpp"
 
-#include <algorithm>
-#include <cctype>
 #include <cstddef>
-#include <format>
-#include <string>
-#include <system_error>
 #include <utility>
 
-#include "core/util/util.hpp"
+#include "core/engine_global.hpp"
+#include "../editor_context.hpp"
 
-namespace {
-        std::string lowercaseExtension(const std::filesystem::path& path) {
-                std::string extension = path.extension().string();
-                std::ranges::transform(extension
-                                       ,
-                                       extension.begin(),
-                                       [](const char character) {
-                                               return static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
-                                       }
-                );
-                return extension;
-        }
-
-        bool matchesFilter(const std::filesystem::path& path, const ImportFileFilter& filter) {
-                const std::string extension = lowercaseExtension(path);
-                return std::ranges::find(filter.s_extensions, extension)
-                       != filter.s_extensions.end();
-        }
-
-        struct FormatCandidates {
-                const ImportFormatFilter* s_format;
-                std::vector<std::filesystem::path> s_sourceFiles;
-                std::vector<std::vector<std::filesystem::path>> s_dependencies;
-                std::vector<std::filesystem::path> s_otherFiles;
-        };
-
-        std::vector<FormatCandidates> collectFormatCandidates(
-                const std::vector<std::filesystem::path>& files,
-                const std::vector<ImportFormatFilter>& formats
-        ) {
-                std::vector<FormatCandidates> candidates;
-                for (const ImportFormatFilter& format : formats) {
-                        FormatCandidates formatCandidates {
-                                &format,
-                                {},
-                                std::vector<std::vector<std::filesystem::path>>(format.s_dependencies.size()),
-                                {}
-                        };
-
-                        for (const std::filesystem::path& file : files) {
-                                if (matchesFilter(file, format.s_source)) {
-                                        formatCandidates.s_sourceFiles.push_back(file);
-                                        continue;
-                                }
-
-                                bool isDependency = false;
-                                for (std::size_t i = 0; i < format.s_dependencies.size(); ++i) {
-                                        if (!matchesFilter(file, format.s_dependencies[i]))
-                                                continue;
-
-                                        formatCandidates.s_dependencies[i].push_back(file);
-                                        isDependency = true;
-                                        break;
-                                }
-
-                                if (!isDependency)
-                                        formatCandidates.s_otherFiles.push_back(file);
-                        }
-
-                        const bool hasDependencies = std::any_of(
-                                formatCandidates.s_dependencies.begin(),
-                                formatCandidates.s_dependencies.end(),
-                                [](const auto& dependencyFiles) {
-                                        return !dependencyFiles.empty();
-                                }
-                        );
-                        if (!formatCandidates.s_sourceFiles.empty() || hasDependencies)
-                                candidates.push_back(std::move(formatCandidates));
-                }
-
-                return candidates;
-        }
-
-        bool isRegularFile(const std::filesystem::path& path) {
-                std::error_code error;
-                return std::filesystem::is_regular_file(path, error) && !error;
-        }
-
-        bool isValidSelection(
-                const ImportFileFilter& filter,
-                const std::vector<std::filesystem::path>& files
-        ) {
-                if ((filter.s_required && files.empty()) || (!filter.s_multiple && files.size() > 1))
-                        return false;
-
-                return std::ranges::all_of(files, isRegularFile);
-        }
-}
-
-ImportManagerWindow::ImportManagerWindow()
+ImportManagerWindow::ImportManagerWindow(EditorContext& editorContext)
         : GuiWindow("Import Manager", ImGuiWindowFlags_NoDocking),
-          m_importFormats {
-                  {
-                          "Wavefront mesh",
-                          {"OBJ", {".obj"}, true, false},
-                          {{"MTL override", {".mtl"}, false, false}}
-                  },
-                  {
-                          "Texture",
-                          {"Image", {".png", ".jpg", ".jpeg", ".bmp", ".tga"}, true, false},
-                          {}
-                  }
-          } {
-        i_engineEventBus.subscribe<FilesDroppedEvent>("engine.input.files_dropped", [this](const FilesDroppedEvent& event) {
-                m_pendingDrops.push_back(PendingDrop { event.s_x, event.s_y, event.s_files });
-        }, this);
+          m_editorContext(editorContext) {
+        i_engineEventBus.subscribe<FilesDroppedEvent>(
+                "engine.input.files_dropped",
+                [this](const FilesDroppedEvent& event) {
+                        m_pendingDrops.push_back(PendingDrop { event.s_x, event.s_y, event.s_files });
+                },
+                this
+        );
+        m_editorContext.s_eventBus.subscribe<ImportManagerStateChangedEvent>(
+                ImportManagerEventNames::StateChanged,
+                [this](const ImportManagerStateChangedEvent& event) {
+                        m_viewState = event.s_state;
+                },
+                this
+        );
 }
 
 ImportManagerWindow::~ImportManagerWindow() {
         i_engineEventBus.unsubscribeOwner(this);
+        m_editorContext.s_eventBus.unsubscribeOwner(this);
 }
 
 void ImportManagerWindow::render(bool& isOpen) {
@@ -181,6 +89,7 @@ void ImportManagerWindow::renderWindow() {
         );
 
         const ImVec2 viewportPos = ImGui::GetMainViewport()->Pos;
+        std::vector<std::filesystem::path> acceptedFiles;
         for (const PendingDrop& drop : m_pendingDrops) {
                 const ImVec2 dropPosition(
                         viewportPos.x + static_cast<float>(drop.x),
@@ -190,159 +99,114 @@ void ImportManagerWindow::renderWindow() {
                     || dropPosition.y < targetMin.y || dropPosition.y > targetMax.y)
                         continue;
 
-                m_droppedFiles.insert(m_droppedFiles.end(), drop.files.begin(), drop.files.end());
+                acceptedFiles.insert(acceptedFiles.end(), drop.files.begin(), drop.files.end());
         }
         m_pendingDrops.clear();
+        if (!acceptedFiles.empty()) {
+                m_editorContext.s_eventBus.emit(
+                        ImportManagerEventNames::FilesAccepted,
+                        ImportFilesAcceptedEvent(std::move(acceptedFiles))
+                );
+        }
 
         ImGui::Separator();
-        const std::vector<FormatCandidates> candidates = collectFormatCandidates(m_droppedFiles, m_importFormats);
-        const FormatCandidates* selectedFormat = nullptr;
-        std::size_t formatsWithSources = 0;
-        for (const FormatCandidates& candidate : candidates) {
-                if (candidate.s_sourceFiles.empty())
-                        continue;
-
-                ++formatsWithSources;
-                selectedFormat = &candidate;
-        }
-        const bool ambiguousFormat = formatsWithSources > 1;
-        if (formatsWithSources == 0 && candidates.size() == 1)
-                selectedFormat = &candidates.front();
-
-        if (m_droppedFiles.empty()) {
+        if (m_viewState.s_stagedFileCount == 0) {
                 ImGui::TextDisabled("No files staged.");
         } else {
                 ImGui::Text("Staged source files");
                 ImGui::SameLine();
                 if (ImGui::SmallButton("Clear")) {
-                        m_droppedFiles.clear();
+                        m_editorContext.s_eventBus.emit(
+                                ImportManagerEventNames::ClearRequested,
+                                ImportClearRequestedEvent {}
+                        );
                         return;
                 }
 
-                if (ambiguousFormat) {
+                if (m_viewState.s_ambiguousFormat) {
                         ImGui::TextColored(
                                 ImVec4(1.0f, 0.65f, 0.25f, 1.0f),
                                 "Files from multiple resource types are staged. Import one type at a time."
                         );
-                } else if (!selectedFormat) {
+                } else if (!m_viewState.s_selection) {
                         ImGui::TextDisabled(
                                 "No supported resource files detected (%zu staged).",
-                                m_droppedFiles.size()
+                                m_viewState.s_stagedFileCount
                         );
                 } else {
-                        const ImportFormatFilter& format = *selectedFormat->s_format;
-                        const ImportFileFilter& sourceFilter = format.s_source;
+                        const ImportFormatViewState& format = *m_viewState.s_selection;
+                        const ImportFileGroupViewState& source = format.s_source;
                         ImGui::Text("Resource type: %s", format.s_name.c_str());
 
-                        if (selectedFormat->s_sourceFiles.size() == 1) {
+                        if (source.s_files.size() == 1) {
                                 ImGui::TextWrapped(
                                         "%s: %s",
-                                        sourceFilter.s_label.c_str(),
-                                        selectedFormat->s_sourceFiles.front().string().c_str()
+                                        source.s_label.c_str(),
+                                        source.s_files.front().filename().string().c_str()
                                 );
-                        } else if (selectedFormat->s_sourceFiles.empty()) {
+                        } else if (source.s_files.empty()) {
                                 ImGui::TextDisabled(
                                         "%s: %s",
-                                        sourceFilter.s_label.c_str(),
-                                        sourceFilter.s_required ? "required" : "not provided"
+                                        source.s_label.c_str(),
+                                        source.s_required ? "required" : "not provided"
                                 );
                         } else {
                                 ImGui::TextColored(
                                         ImVec4(1.0f, 0.65f, 0.25f, 1.0f),
                                         "%s: %zu files",
-                                        sourceFilter.s_label.c_str(),
-                                        selectedFormat->s_sourceFiles.size()
+                                        source.s_label.c_str(),
+                                        source.s_files.size()
                                 );
-                                for (const std::filesystem::path& file : selectedFormat->s_sourceFiles)
-                                        ImGui::TextWrapped("%s", file.string().c_str());
+                                for (const std::filesystem::path& file : source.s_files)
+                                        ImGui::TextWrapped("%s", file.filename().string().c_str());
                         }
 
-                        for (std::size_t i = 0; i < format.s_dependencies.size(); ++i) {
-                                const ImportFileFilter& filter = format.s_dependencies[i];
-                                const std::vector<std::filesystem::path>& files = selectedFormat->s_dependencies[i];
+                        for (const ImportFileGroupViewState& dependency : format.s_dependencies) {
+                                const std::vector<std::filesystem::path>& files = dependency.s_files;
                                 if (files.size() == 1) {
                                         ImGui::TextWrapped(
                                                 "%s: %s",
-                                                filter.s_label.c_str(),
-                                                files.front().string().c_str()
+                                                dependency.s_label.c_str(),
+                                                files.front().filename().string().c_str()
                                         );
                                 } else if (files.empty()) {
                                         ImGui::TextDisabled(
                                                 "%s: %s",
-                                                filter.s_label.c_str(),
-                                                filter.s_required ? "required" : "optional"
+                                                dependency.s_label.c_str(),
+                                                dependency.s_required ? "required" : "optional"
                                         );
-                                } else if (!filter.s_multiple) {
+                                } else if (!dependency.s_multiple) {
                                         ImGui::TextColored(
                                                 ImVec4(1.0f, 0.65f, 0.25f, 1.0f),
                                                 "%s: only one file is supported (%zu found)",
-                                                filter.s_label.c_str(),
+                                                dependency.s_label.c_str(),
                                                 files.size()
                                         );
                                 } else {
-                                        ImGui::Text("%s: %zu files", filter.s_label.c_str(), files.size());
+                                        ImGui::Text("%s: %zu files", dependency.s_label.c_str(), files.size());
                                         for (const std::filesystem::path& file : files)
-                                                ImGui::TextWrapped("%s", file.string().c_str());
+                                                ImGui::TextWrapped("%s", file.filename().string().c_str());
                                 }
                         }
 
-                        if (!selectedFormat->s_otherFiles.empty()) {
+                        if (format.s_ignoredFileCount > 0) {
                                 ImGui::TextDisabled(
                                         "%zu file(s) are not used by this resource and will be ignored.",
-                                        selectedFormat->s_otherFiles.size()
+                                        format.s_ignoredFileCount
                                 );
                         }
                 }
         }
 
-        bool canImport = selectedFormat != nullptr && !ambiguousFormat && isValidSelection(selectedFormat->s_format->s_source, selectedFormat->s_sourceFiles);
-        if (selectedFormat && !ambiguousFormat) {
-                for (std::size_t i = 0; i < selectedFormat->s_format->s_dependencies.size(); ++i) {
-                        const ImportFileFilter& filter = selectedFormat->s_format->s_dependencies[i];
-                        const std::vector<std::filesystem::path>& files = selectedFormat->s_dependencies[i];
-                        if (!isValidSelection(filter, files))
-                                canImport = false;
-                }
-        }
-
         ImGui::Separator();
-        ImGui::BeginDisabled(!canImport);
+        ImGui::BeginDisabled(!m_viewState.s_canImport);
         const bool importRequested = ImGui::Button("Import", ImVec2(-1.0f, 0.0f));
         ImGui::EndDisabled();
 
-        if (importRequested && selectedFormat && canImport) {
-                auto message = std::format(
-                        "Import preview (no files copied): format='{}'",
-                        selectedFormat->s_format->s_name
+        if (importRequested && m_viewState.s_canImport) {
+                m_editorContext.s_eventBus.emit(
+                        ImportManagerEventNames::ImportRequested,
+                        ImportRequestedEvent {}
                 );
-                const auto appendSelection = [&message](const ImportFileFilter& filter, const std::vector<std::filesystem::path>& files) {
-                        message += std::format(", {}=", filter.s_label);
-                        if (files.empty()) {
-                                message += "<not provided>";
-                                return;
-                        }
-
-                        for (std::size_t i = 0; i < files.size(); ++i) {
-                                if (i > 0)
-                                        message += "; ";
-                                message += std::format("'{}'", files[i].string());
-                        }
-                };
-                appendSelection(
-                        selectedFormat->s_format->s_source,
-                        selectedFormat->s_sourceFiles
-                );
-                for (std::size_t i = 0; i < selectedFormat->s_format->s_dependencies.size(); ++i)
-                        appendSelection(
-                                selectedFormat->s_format->s_dependencies[i],
-                                selectedFormat->s_dependencies[i]
-                        );
-
-                Util::Log::log(message);
-
-                for (const std::filesystem::path& file : selectedFormat->s_otherFiles)
-                        Util::Log::warning(std::format("Ignoring unsupported import file: {}", file.string()));
-
-                m_droppedFiles.clear();
         }
 }

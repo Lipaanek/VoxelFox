@@ -104,6 +104,7 @@ SRCS = \
 	src/editor/resources/editor_icons.cpp \
 	src/editor/node_type.cpp \
 	src/editor/commands/editor_command_dispatcher.cpp \
+	src/editor/services/import_manager_service.cpp \
 	src/editor/popups/rename_popup.cpp \
 	src/editor/popups/add_node_popup.cpp \
 	src/editor/services/key_shortcuts.cpp \

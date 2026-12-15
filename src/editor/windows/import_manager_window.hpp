@@ -1,24 +1,11 @@
 #pragma once
 
-#include <filesystem>
-#include <string>
 #include <vector>
 
 #include "gui_window.hpp"
-#include "../../core/engine_global.hpp"
+#include "../services/import_manager_events.hpp"
 
-struct ImportFileFilter {
-        std::string s_label;
-        std::vector<std::string> s_extensions;
-        bool s_required = false;
-        bool s_multiple = false;
-};
-
-struct ImportFormatFilter {
-        std::string s_name;
-        ImportFileFilter s_source;
-        std::vector<ImportFileFilter> s_dependencies;
-};
+struct EditorContext;
 
 class ImportManagerWindow final : public GuiWindow {
 private:
@@ -28,12 +15,12 @@ private:
                 std::vector<std::filesystem::path> files;
         };
 
+        EditorContext& m_editorContext;
         std::vector<PendingDrop> m_pendingDrops;
-        std::vector<std::filesystem::path> m_droppedFiles;
-        std::vector<ImportFormatFilter> m_importFormats;
+        ImportManagerViewState m_viewState;
 
 public:
-        ImportManagerWindow();
+        explicit ImportManagerWindow(EditorContext& editorContext);
         ~ImportManagerWindow();
 
         void render(bool& isOpen) override;

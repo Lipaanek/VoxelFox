@@ -12,6 +12,7 @@
 #include "panels/properties_panel.hpp"
 #include "panels/scene_panel.hpp"
 #include "services/key_shortcuts.hpp"
+#include "services/import_manager_service.hpp"
 
 EditorApplication::EditorApplication(
         SceneManager &sceneManager,
@@ -29,6 +30,7 @@ EditorApplication::EditorApplication(
           m_uiRenderer(window),
           m_editorContext(sceneManager, window, inputSystem, camera, m_eventBus),
           m_editorCommandDispatcher(m_editorContext),
+          m_importManagerWindow(m_editorContext),
           m_menuBar(m_editorContext),
           m_dockLayout(m_editorContext) {
 
@@ -52,6 +54,7 @@ EditorApplication::EditorApplication(
         m_luaEngine.runReady();
 
         m_services.emplace_back(std::make_unique<KeyShortcuts>(m_editorContext));
+        m_services.emplace_back(std::make_unique<ImportManagerService>(m_editorContext));
 
         for (const auto& service : m_services) {
                 service->start();
