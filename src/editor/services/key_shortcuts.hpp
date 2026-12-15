@@ -19,5 +19,5 @@ public:
         ~KeyShortcuts() override = default;
 
         void start() override;
-        void process() override;
+        void update() override;
 };

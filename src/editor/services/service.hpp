@@ -14,5 +14,5 @@ public:
 
         virtual void start() {}
         virtual void stop() {}
-        virtual void process() {}
+        virtual void update() {}
 };

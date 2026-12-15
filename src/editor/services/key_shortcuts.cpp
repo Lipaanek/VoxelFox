@@ -16,7 +16,7 @@ void KeyShortcuts::start() {
         });
 }
 
-void KeyShortcuts::process() {
+void KeyShortcuts::update() {
         for (auto [key, trigger] : m_shortcuts) {
                 if (ImGui::IsKeyChordPressed(key)) {
                         *trigger = true;

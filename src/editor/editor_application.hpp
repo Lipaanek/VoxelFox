@@ -26,7 +26,7 @@ private:
 
         MenuBar m_menuBar;
 
-        std::vector<Service> m_services {};
+        std::vector<std::unique_ptr<Service>> m_services {};
 
         // Panels
         EditorDockLayout m_dockLayout;

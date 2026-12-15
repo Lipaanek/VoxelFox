@@ -51,12 +51,10 @@ EditorApplication::EditorApplication(
         m_luaEngine.addScript(&script);
         m_luaEngine.runReady();
 
-        KeyShortcuts shortcutsService { m_editorContext };
+        m_services.emplace_back(std::make_unique<KeyShortcuts>(m_editorContext));
 
-        m_services.emplace_back(shortcutsService);
-
-        for (auto service : m_services) {
-                service.start();
+        for (const auto& service : m_services) {
+                service->start();
         }
 
         auto scene = std::make_unique<Scene>();
@@ -109,8 +107,8 @@ void EditorApplication::render() {
         const auto [afterMouse, afterKeyboard] = m_uiRenderer.end();
         m_inputSystem.setUICapture(afterMouse, afterKeyboard);
 
-        for (auto service : m_services) {
-                service.process();
+        for (const auto& service : m_services) {
+                service->update();
         }
 
         // Simple log
