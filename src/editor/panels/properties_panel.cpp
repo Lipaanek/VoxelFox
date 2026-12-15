@@ -115,9 +115,10 @@ namespace {
                 ImGui::SetNextItemWidth(-FLT_MIN);
 
                 std::any value = property.getValue(node);
-                const bool editable = property.setValue
-                                      && property.flags != NodePropertyFlags::ReadOnly;
+                const bool editable = property.setValue && property.flags != NodePropertyFlags::ReadOnly;
+
                 ImGui::BeginDisabled(!editable);
+
                 const bool changed = drawPropertyValue(property, value);
                 ImGui::EndDisabled();
 
@@ -128,8 +129,7 @@ namespace {
         }
 }
 
-PropertiesPanel::PropertiesPanel(EditorContext &editorContext) : Panel("Properties"), m_editorContext(editorContext) {
-}
+PropertiesPanel::PropertiesPanel(EditorContext &editorContext) : Panel("Properties"), m_editorContext(editorContext) {}
 
 void PropertiesPanel::renderPanel() {
         const Scene *scene = m_editorContext.s_sceneManager.getCurrentScene();

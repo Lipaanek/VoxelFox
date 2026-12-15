@@ -18,7 +18,11 @@ namespace {
 }
 
 AddNodePopup::AddNodePopup(EditorContext &editorContext)
-        : ModalPopup("Add Node###AddNodePopup"),
+        : ModalPopup(
+                  "Add Node###AddNodePopup",
+                  ImVec2(760.0f, 600.0f),
+                  ImGuiWindowFlags_NoResize
+          ),
           m_editorContext(editorContext) {
 }
 
@@ -27,6 +31,7 @@ void AddNodePopup::open() {
         if (!scene || !scene->getRoot())
                 return;
 
+        m_resetTreeStateOnOpen = true;
         requestOpen();
 }
 
@@ -38,11 +43,8 @@ void AddNodePopup::drawNodeType(const SceneNodeType nodeType) {
         ImGui::PushID(static_cast<int>(nodeType));
 
         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow;
-        if (hasChildren(nodeType)) {
-                flags |= ImGuiTreeNodeFlags_DefaultOpen;
-        } else {
+        if (!hasChildren(nodeType))
                 flags |= ImGuiTreeNodeFlags_Leaf;
-        }
 
         const bool opened = ImGui::TreeNodeEx("##nodeType", flags);
         if (ImGui::IsItemClicked())
@@ -82,7 +84,22 @@ void AddNodePopup::drawNodeType(const SceneNodeType nodeType) {
 }
 
 void AddNodePopup::renderContents() {
-        drawNodeType(SceneNodeType::Node);
+        const float buttonRowHeight = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
+        if (ImGui::BeginChild("##node_type_list", ImVec2(0.0f, -buttonRowHeight))) {
+                if (m_resetTreeStateOnOpen) {
+                        ImGuiStorage *storage = ImGui::GetStateStorage();
+                        for (const SceneNodeTypeInfo &info: getSceneNodeTypes()) {
+                                ImGui::PushID(static_cast<int>(info.type));
+                                storage->SetInt(ImGui::GetID("##nodeType"), 0);
+                                ImGui::PopID();
+                        }
+                        m_resetTreeStateOnOpen = false;
+                }
+
+                drawNodeType(SceneNodeType::Node);
+        }
+
+        ImGui::EndChild();
 
         ImGui::Separator();
         if (ImGui::ImageButton("CreateNode", EditorIcons::getIconByName("check"), ImVec2 { 16, 16 })) {
@@ -104,7 +121,13 @@ void AddNodePopup::renderContents() {
                 ImGui::CloseCurrentPopup();
         }
 
+        if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("Create node");
+
         ImGui::SameLine();
         if (ImGui::ImageButton("Cancel", EditorIcons::getIconByName("cancel"), ImVec2 { 16, 16 }))
                 ImGui::CloseCurrentPopup();
+
+        if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("Cancel");
 }

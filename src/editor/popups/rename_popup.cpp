@@ -51,7 +51,13 @@ void RenamePopup::renderContents() {
                 ImGui::CloseCurrentPopup();
         }
 
+        if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("Rename");
+
         ImGui::SameLine();
         if (ImGui::ImageButton("Cancel", EditorIcons::getIconByName("cancel"), ImVec2 { 16, 16 }))
                 ImGui::CloseCurrentPopup();
+
+        if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("Cancel");
 }

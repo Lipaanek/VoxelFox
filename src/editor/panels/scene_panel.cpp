@@ -37,7 +37,7 @@ void ScenePanel::renderPanel() {
         if (!canAddNode)
                 ImGui::BeginDisabled();
 
-        if (ImGui::Button("+"))
+        if (ImGui::ImageButton("AddNodeToRoot", EditorIcons::getIconByName("add"), ImVec2 { 16, 16 }))
                 m_addNodePopup.open();
 
         if (!canAddNode)
