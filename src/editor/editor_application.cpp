@@ -11,6 +11,7 @@
 #include "panels/files_panel.hpp"
 #include "panels/properties_panel.hpp"
 #include "panels/scene_panel.hpp"
+#include "services/key_shortcuts.hpp"
 
 EditorApplication::EditorApplication(
         SceneManager &sceneManager,
@@ -50,29 +51,37 @@ EditorApplication::EditorApplication(
         m_luaEngine.addScript(&script);
         m_luaEngine.runReady();
 
+        KeyShortcuts shortcutsService { m_editorContext };
+
+        m_services.emplace_back(shortcutsService);
+
+        for (auto service : m_services) {
+                service.start();
+        }
+
         auto scene = std::make_unique<Scene>();
         auto root = std::make_unique<Node3D>("Root");
 
-        const MeshAssetRefs assetRefs{
-                .objectFile = R"(C:\Users\lipov\Downloads\Studanka2\Studanka2.obj)",
-                .materialFile = ""
-        };
-
-        if (assetRefs.objectFile.empty()) {
-                Util::Log::error("Set the editor test mesh OBJ path before loading a mesh");
-        } else {
-                const auto meshResource = scene->getResourceManager().create<MeshResource>(
-                        [&assetRefs](MeshResource &resource) {
-                                return resource.loadFromFiles(assetRefs);
-                        }
-                );
-
-                if (meshResource) {
-                        auto mesh = std::make_unique<MeshInstance3D>("Test Mesh");
-                        mesh->setMesh(meshResource->getID());
-                        root->addChild(std::move(mesh));
-                }
-        }
+        // const MeshAssetRefs assetRefs{
+        //         .objectFile = R"(C:\Users\lipov\Downloads\Studanka2\Studanka2.obj)",
+        //         .materialFile = ""
+        // };
+        //
+        // if (assetRefs.objectFile.empty()) {
+        //         Util::Log::error("Set the editor test mesh OBJ path before loading a mesh");
+        // } else {
+        //         const auto meshResource = scene->getResourceManager().create<MeshResource>(
+        //                 [&assetRefs](MeshResource &resource) {
+        //                         return resource.loadFromFiles(assetRefs);
+        //                 }
+        //         );
+        //
+        //         if (meshResource) {
+        //                 auto mesh = std::make_unique<MeshInstance3D>("Test Mesh");
+        //                 mesh->setMesh(meshResource->getID());
+        //                 root->addChild(std::move(mesh));
+        //         }
+        // }
 
         scene->setRoot(std::move(root));
         setScene(std::move(scene));
@@ -99,4 +108,16 @@ void EditorApplication::render() {
 
         const auto [afterMouse, afterKeyboard] = m_uiRenderer.end();
         m_inputSystem.setUICapture(afterMouse, afterKeyboard);
+
+        for (auto service : m_services) {
+                service.process();
+        }
+
+        // Simple log
+        // TODO: Saving
+        if (m_editorContext.s_windowStates.s_saveProject) {
+                Util::Log::log("Saving project...");
+
+                m_editorContext.s_windowStates.s_saveProject = false;
+        }
 }

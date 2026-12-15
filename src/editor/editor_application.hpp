@@ -1,4 +1,5 @@
 #pragma once
+
 #include <memory>
 #include <vector>
 
@@ -9,6 +10,7 @@
 #include "core/scene/environment.hpp"
 #include "panels/editor_dock_layout.hpp"
 #include "panels/panel.hpp"
+#include "services/service.hpp"
 #include "windows/import_manager_window.hpp"
 
 class EditorApplication : public Environment {
@@ -23,6 +25,8 @@ private:
         ImportManagerWindow m_importManagerWindow;
 
         MenuBar m_menuBar;
+
+        std::vector<Service> m_services {};
 
         // Panels
         EditorDockLayout m_dockLayout;
