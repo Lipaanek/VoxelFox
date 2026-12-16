@@ -12,6 +12,7 @@
 #include <format>
 
 #include "imgui.h"
+#include "core/gui/file_picker.hpp"
 
 namespace {
         template<std::size_t Size>
@@ -26,8 +27,7 @@ namespace {
                 if (!userProfile || *userProfile == '\0')
                         return {};
 
-                const Path documents = Path(userProfile) / "Documents";
-                if (std::filesystem::is_directory(documents))
+                if (const Path documents = Path(userProfile) / "Documents"; std::filesystem::is_directory(documents))
                         return documents.string();
 
                 const Path profile(userProfile);
@@ -74,28 +74,29 @@ void ProjectHubApplication::renderContents() {
         ImGui::InputText("##project_name", m_projectName.data(), m_projectName.size());
 
         ImGui::TextUnformatted("Parent folder");
-        ImGui::SetNextItemWidth(-FLT_MIN);
+
+        constexpr float buttonWidth = 100.0f;
+        const float spacing = ImGui::GetStyle().ItemSpacing.x;
+
+        ImGui::SetNextItemWidth(-buttonWidth - spacing);
         ImGui::InputTextWithHint(
                 "##project_parent",
                 "Select a parent folder",
                 m_parentFolder.data(),
                 m_parentFolder.size()
         );
+
         ImGui::SameLine();
         if (ImGui::Button("Browse...")) {
-                const char *selectedFolder = tinyfd_selectFolderDialog(
-                        "Choose Project Parent Folder",
-                        m_parentFolder.data()
-                );
-                if (selectedFolder)
+                FilePicker picker { "Choose Project Parent Folder" };
+                picker.setFilterDescription(m_parentFolder.data());
+
+                if (const auto selectedFolder = picker.open())
                         setInputValue(m_parentFolder, selectedFolder);
         }
 
         if (m_projectName[0] != '\0' && m_parentFolder[0] != '\0') {
-                const Path projectFile =
-                        Path(m_parentFolder.data()) /
-                        m_projectName.data() /
-                        "project.vfp";
+                const Path projectFile = Path(m_parentFolder.data()) / m_projectName.data() / "project.vfp";
                 ImGui::TextWrapped("New project: %s", projectFile.string().c_str());
         }
 
@@ -118,16 +119,10 @@ void ProjectHubApplication::renderContents() {
 
         ImGui::SameLine();
         if (ImGui::Button("Open Project", ImVec2(180.0f, 0.0f))) {
-                const char *filters[]{"*.vfp"};
-                const char *selectedFile = tinyfd_openFileDialog(
-                        "Open VoxelFox Project",
-                        "",
-                        1,
-                        filters,
-                        "VoxelFox project",
-                        0
-                );
-                if (selectedFile) {
+                FilePicker picker { "Open VoxelFox Project" };
+                picker.addFilter("*.vfp").setFilterDescription("VoxelFox project");
+
+                if (const auto selectedFile = picker.open()) {
                         try {
                                 const Path projectFile = m_projectHubService.validateProjectFile(selectedFile);
                                 if (projectFile.empty()) {

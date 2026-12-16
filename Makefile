@@ -91,6 +91,7 @@ SRCS = \
 	src/core/gui/ui_builder.cpp \
 	src/core/gui/ui_layout.cpp \
 	src/core/gui/ui_renderer.cpp \
+	src/core/gui/file_picker.cpp \
 	src/core/file_system/project_file_handler.cpp \
 	src/core/file_system/voxelfox_file_handler.cpp \
 	src/core/file_system/scene_file_handler.cpp \
