@@ -50,13 +50,11 @@ Window::Window(const WindowSettings &settings)
                 }
                 m_width = settings.width;
                 m_height = settings.height;
+        } else if (settings.displayMode == WindowDisplayMode::Maximized) {
+                glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
         }
 
         glfwWindowHint(GLFW_SAMPLES, settings.msaaSamples);
-        glfwWindowHint(
-                GLFW_MAXIMIZED,
-                settings.displayMode == WindowDisplayMode::Maximized ? GLFW_TRUE : GLFW_FALSE
-        );
 
         this->m_handle = glfwCreateWindow(m_width, m_height, settings.title, monitor, nullptr);
 

@@ -4,7 +4,7 @@ CXXFLAGS   = -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=
 CFLAGS     = -std=c11 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wformat=2 -MMD -MP
 THIRDPARTY_CFLAGS = -std=c11 -MMD -MP
 THIRDPARTY_CXXFLAGS = -std=c++20 -MMD -MP
-INCLUDES   = -Isrc -isystem thirdparty -isystem thirdparty/glad -isystem thirdparty/GLFW -isystem thirdparty/glm -isystem thirdparty/tinyfiledialogs -isystem thirdparty/lua -isystem thirdparty/imgui -isystem thirdparty/stbi
+INCLUDES   = -Isrc -isystem thirdparty -isystem thirdparty/glad -isystem thirdparty/GLFW -isystem thirdparty/glm -isystem thirdparty/tinyfiledialogs -isystem thirdparty/lua -isystem thirdparty/imgui -isystem thirdparty/stbi -isystem thirdparty/magic_enum
 LDFLAGS    = -Lthirdparty
 LDLIBS     = -lglfw3dll -lopengl32 -lgdi32 -lole32 -lcomdlg32
 STATIC_RUNTIME_FLAGS = -static-libgcc -static-libstdc++

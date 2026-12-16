@@ -49,8 +49,7 @@ namespace {
         }
 
         void launchProcess(const Path &executablePath, const Path &projectFile) {
-                std::wstring commandLine =
-                        Platform::Windows::detail::quoteCommandLineArgument(executablePath.native());
+                std::wstring commandLine = Platform::Windows::detail::quoteCommandLineArgument(executablePath.native());
                 commandLine += L" --editor --project ";
                 commandLine += Platform::Windows::detail::quoteCommandLineArgument(projectFile.native());
 
@@ -80,8 +79,7 @@ namespace {
 namespace Platform {
         void launchEditor(const Path &projectFile) {
                 const Path executablePath = getExecutablePath();
-                const Path absoluteProjectFile =
-                        std::filesystem::absolute(projectFile).lexically_normal();
+                const Path absoluteProjectFile = std::filesystem::absolute(projectFile).lexically_normal();
                 launchProcess(executablePath, absoluteProjectFile);
         }
 }

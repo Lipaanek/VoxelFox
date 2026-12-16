@@ -18,6 +18,7 @@
 #include "project_hub/startup_options.hpp"
 #include "core/resources/resource_directories.hpp"
 #include "editor/project/project_session.hpp"
+#include "magic_enum/magic_enum.hpp"
 
 namespace {
         bool isEditorMode(const StartupMode mode) {
@@ -90,6 +91,9 @@ int main(const int argc, char *argv[]) {
         };
 
         settings.msaaSamples = EngineSettings::get<int>("eng/window.msaa").value_or(settings.msaaSamples);
+        settings.displayMode = magic_enum::enum_cast<WindowDisplayMode>(
+                EngineSettings::get<std::string>("eng/window.mode").value()
+        ).value();
 
         if (options.mode == StartupMode::ProjectHub) {
                 settings.width = 900;
@@ -97,17 +101,14 @@ int main(const int argc, char *argv[]) {
                 settings.title = "VoxelFox Project Hub";
                 settings.displayMode = WindowDisplayMode::Windowed;
         } else if (options.projectPath.has_value()) {
-                settings.width = ProjectSettings::get<int>("prs/window.width").value_or(settings.width);
-                settings.height = ProjectSettings::get<int>("prs/window.height").value_or(settings.height);
-                settings.msaaSamples = ProjectSettings::get<int>("prs/window.msaa").value_or(settings.msaaSamples);
+                if (options.mode == StartupMode::Export || options.mode == StartupMode::Playback) {
+                        settings.width = ProjectSettings::get<int>("prs/window.width").value_or(settings.width);
+                        settings.height = ProjectSettings::get<int>("prs/window.height").value_or(settings.height);
+                        settings.msaaSamples = ProjectSettings::get<int>("prs/window.msaa").value_or(settings.msaaSamples);
 
-                const auto windowMode = ProjectSettings::get<std::string>("prs/window.mode");
-                if (windowMode == "Windowed") {
-                        settings.displayMode = WindowDisplayMode::Windowed;
-                } else if (windowMode == "Fullscreen") {
-                        settings.displayMode = WindowDisplayMode::Fullscreen;
-                } else if (windowMode == "Borderless") {
-                        settings.displayMode = WindowDisplayMode::Borderless;
+                        settings.displayMode = magic_enum::enum_cast<WindowDisplayMode>(
+                                ProjectSettings::get<std::string>("prs/window.mode").value()
+                        ).value();
                 }
         }
 

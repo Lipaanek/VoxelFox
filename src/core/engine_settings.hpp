@@ -42,5 +42,14 @@ ENGINE_SETTINGS(
         "Graphics",
         "V-Sync",
         SettingsFlags::None,
-        false
+        true
+);
+
+ENGINE_SETTINGS(
+        "eng/window.mode",
+        "Graphics",
+        "Display Mode",
+        SettingsFlags::None,
+        "Maximized",
+        "Windowed", "Fullscreen", "Maximized"
 );

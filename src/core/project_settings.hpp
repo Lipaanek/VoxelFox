@@ -18,20 +18,14 @@ enum class SettingsFlags : uint32_t {
         Disabled = 1 << 3,
 };
 
-constexpr SettingsFlags operator|(
-        SettingsFlags a,
-        SettingsFlags b
-) {
+constexpr SettingsFlags operator|(SettingsFlags a, SettingsFlags b) {
         return static_cast<SettingsFlags>(
                 static_cast<uint32_t>(a) |
                 static_cast<uint32_t>(b)
         );
 }
 
-constexpr SettingsFlags operator&(
-        SettingsFlags a,
-        SettingsFlags b
-) {
+constexpr SettingsFlags operator&(SettingsFlags a, SettingsFlags b) {
         return static_cast<SettingsFlags>(
                 static_cast<uint32_t>(a) &
                 static_cast<uint32_t>(b)
@@ -44,24 +38,15 @@ constexpr SettingsFlags operator~(SettingsFlags a) {
         );
 }
 
-inline SettingsFlags &operator|=(
-        SettingsFlags &a,
-        SettingsFlags b
-) {
+inline SettingsFlags &operator|=(SettingsFlags &a, const SettingsFlags b) {
         return a = a | b;
 }
 
-inline SettingsFlags &operator&=(
-        SettingsFlags &a,
-        SettingsFlags b
-) {
+inline SettingsFlags &operator&=(SettingsFlags &a, const SettingsFlags b) {
         return a = a & b;
 }
 
-constexpr bool HasFlag(
-        const SettingsFlags flags,
-        const SettingsFlags flag
-) {
+constexpr bool HasFlag(const SettingsFlags flags, const SettingsFlags flag) {
         return (flags & flag) != SettingsFlags::None;
 }
 
@@ -79,15 +64,13 @@ struct SettingsDescriptor {
 struct SettingsChangedEvent : Util::Event {
         const std::string &e_registryName;
 
-        explicit SettingsChangedEvent(const std::string &registryName) : e_registryName(registryName) {
-        }
+        explicit SettingsChangedEvent(const std::string &registryName) : e_registryName(registryName) {}
 };
 
 struct PrefixGroupSettingsChangedEvent : Util::Event {
         const std::string &e_registryName;
 
-        explicit PrefixGroupSettingsChangedEvent(const std::string &registryName) : e_registryName(registryName) {
-        }
+        explicit PrefixGroupSettingsChangedEvent(const std::string &registryName) : e_registryName(registryName) {}
 };
 
 inline Util::EventBus engineBus{};
@@ -165,5 +148,5 @@ PROJECT_SETTINGS("prs/window.msaa", "Graphics", "MSAA Samples",
 PROJECT_SETTINGS("prs/window.mode", "Graphics", "Window Mode",
                  SettingsFlags::None,
                  "Windowed",
-                 "Windowed", "Fullscreen", "Borderless"
+                 "Windowed", "Fullscreen", "Borderless", "Maximized"
 );
