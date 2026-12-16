@@ -82,8 +82,7 @@ Path ProjectHubService::validateProjectFile(const Path &projectFile) const {
         }
 
         std::string extension = absolutePath.extension().string();
-        std::ranges::transform(extension
-                               ,
+        std::ranges::transform(extension,
                                extension.begin(),
                                [](const unsigned char character) {
                                        return static_cast<char>(std::tolower(character));

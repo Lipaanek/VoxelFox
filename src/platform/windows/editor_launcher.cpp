@@ -27,8 +27,8 @@ namespace {
                 std::vector<wchar_t> buffer(260);
                 while (true) {
                         const auto bufferSize = static_cast<DWORD>(buffer.size());
-                        const auto executableLength =
-                                GetModuleFileNameW(nullptr, buffer.data(), bufferSize);
+                        const auto executableLength = GetModuleFileNameW(nullptr, buffer.data(), bufferSize);
+
                         if (executableLength == 0)
                                 throwLastWindowsError("Could not determine the VoxelFox executable path");
 
@@ -48,10 +48,7 @@ namespace {
                 }
         }
 
-        void launchProcess(
-                const Path &executablePath,
-                const Path &projectFile
-        ) {
+        void launchProcess(const Path &executablePath, const Path &projectFile) {
                 std::wstring commandLine =
                         Platform::Windows::detail::quoteCommandLineArgument(executablePath.native());
                 commandLine += L" --editor --project ";
@@ -67,7 +64,7 @@ namespace {
                         nullptr,
                         nullptr,
                         FALSE,
-                        0,
+                        CREATE_NEW_CONSOLE,
                         nullptr,
                         nullptr,
                         &startupInfo,
