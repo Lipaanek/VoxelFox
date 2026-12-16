@@ -42,8 +42,7 @@ ProjectHubApplication::ProjectHubApplication(const EnvironmentObjects &objects)
         setInputValue(m_parentFolder, getDefaultParentFolder());
 }
 
-void ProjectHubApplication::update(const float) {
-}
+void ProjectHubApplication::update(const float) {}
 
 void ProjectHubApplication::render() {
         const UICaptureState before = m_uiRenderer.begin();
