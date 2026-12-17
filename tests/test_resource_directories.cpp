@@ -132,6 +132,11 @@ TEST_CASE("ResourceSaver writes imported OBJ and MTL paths to the mesh resource"
     const Field* materialField = VoxelFoxFileHandler::getField(*section, "mat");
     REQUIRE(objectField != nullptr);
     REQUIRE(materialField != nullptr);
-    CHECK(std::get<std::string>(objectField->fieldValue.value) == objectFile.string());
-    CHECK(std::get<std::string>(materialField->fieldValue.value) == materialFile.string());
+
+    const std::filesystem::path savedObjectPath(std::get<std::string>(objectField->fieldValue.value));
+    const std::filesystem::path savedMaterialPath(std::get<std::string>(materialField->fieldValue.value));
+    CHECK(savedObjectPath.is_relative());
+    CHECK(savedMaterialPath.is_relative());
+    CHECK((resourceFile.parent_path() / savedObjectPath).lexically_normal() == objectFile);
+    CHECK((resourceFile.parent_path() / savedMaterialPath).lexically_normal() == materialFile);
 }

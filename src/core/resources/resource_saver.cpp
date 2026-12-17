@@ -7,6 +7,7 @@
 #include "resource_types/mesh_resource.hpp"
 
 #include <filesystem>
+#include <format>
 
 namespace ResourceSaver {
         void saveMesh(const ResourceID id, const ResourceManager &resourceManager) {
@@ -33,14 +34,61 @@ namespace ResourceSaver {
                         return;
                 }
 
+                const Path resourceDirectory = ResourceDirectories::getTypeFolder(*projectRoot, "raw").path();
+                std::error_code pathError;
+                const Path absoluteResourceDirectory = std::filesystem::absolute(resourceDirectory, pathError);
+                if (pathError) {
+                        Util::Log::error(std::format(
+                                "Could not resolve mesh resource directory '{}': {}",
+                                resourceDirectory.string(),
+                                pathError.message()
+                        ));
+                        return;
+                }
+
+                const auto makeRelativePath = [&absoluteResourceDirectory, &resourceDirectory](const Path &file, Path &relativePath) {
+                        std::error_code error;
+                        const Path absoluteFile = std::filesystem::absolute(file, error);
+                        if (error) {
+                                Util::Log::error(std::format(
+                                        "Could not resolve mesh asset path '{}': {}",
+                                        file.string(),
+                                        error.message()
+                                ));
+                                return false;
+                        }
+
+                        relativePath = absoluteFile.lexically_normal().lexically_relative(
+                                absoluteResourceDirectory.lexically_normal()
+                        );
+                        if (relativePath.empty()) {
+                                Util::Log::error(std::format(
+                                        "Could not make mesh asset path '{}' relative to resource directory '{}'",
+                                        file.string(),
+                                        resourceDirectory.string()
+                                ));
+                                return false;
+                        }
+
+                        return true;
+                };
+
+                Path relativeObjectFile;
+                if (!makeRelativePath(objectFile, relativeObjectFile))
+                        return;
+
+                Path relativeMaterialFile;
+                if (!materialFile.empty() && !makeRelativePath(materialFile, relativeMaterialFile))
+                        return;
+
                 Document doc{};
                 Section &section = VoxelFoxFileHandler::addSection(doc, "Data");
-                VoxelFoxFileHandler::addField(section, {.name = "obj", .fieldValue = {objectFile.string()}});
-                VoxelFoxFileHandler::addField(section, {.name = "mat", .fieldValue = {materialFile.string()}});
+                VoxelFoxFileHandler::addField(section, {.name = "obj", .fieldValue = {relativeObjectFile.string()}});
+                VoxelFoxFileHandler::addField(section, {.name = "mat", .fieldValue = {relativeMaterialFile.string()}});
 
                 VoxelFoxFileHandler::writeFile(
                         Util::File{
-                                ResourceDirectories::getTypeFolder(*projectRoot, "raw").path() / (fileName + ".mesh")
+                                resourceDirectory / (fileName + ".mesh")
                         },
                         doc
                 );
