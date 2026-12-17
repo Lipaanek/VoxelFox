@@ -8,7 +8,15 @@ KeyShortcuts::KeyShortcuts(EditorContext& editorContext)
 void KeyShortcuts::start() {
         m_shortcuts.emplace_back(Shortcut {
                 .key = ImGuiMod_Ctrl | ImGuiKey_S,
-                .trigger = &m_editorContext.s_windowStates.s_saveProject
+                .trigger = &m_editorContext.s_windowStates.s_saveScene
+        });
+        m_shortcuts.emplace_back(Shortcut {
+                .key = ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S,
+                .trigger = &m_editorContext.s_windowStates.s_saveSceneAs
+        });
+        m_shortcuts.emplace_back(Shortcut {
+                .key = ImGuiMod_Ctrl | ImGuiKey_O,
+                .trigger = &m_editorContext.s_windowStates.s_openScene
         });
         m_shortcuts.emplace_back(Shortcut {
                 .key = ImGuiMod_Ctrl | ImGuiKey_I,

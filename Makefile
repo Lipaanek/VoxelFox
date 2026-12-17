@@ -108,6 +108,7 @@ SRCS = \
 	src/editor/commands/editor_command_dispatcher.cpp \
 	src/editor/services/import_manager_service.cpp \
 	src/editor/services/resource_picker_service.cpp \
+	src/editor/services/scene_saver_service.cpp \
 	src/editor/popups/rename_popup.cpp \
 	src/editor/popups/add_node_popup.cpp \
 	src/editor/services/key_shortcuts.cpp \
@@ -136,6 +137,7 @@ TEST_SRCS = \
 	tests/test_resource_directories.cpp \
 	tests/test_node_properties.cpp \
 	tests/test_scene_file_handler.cpp \
+	tests/test_scene_saver_service.cpp \
 	tests/test_fs_filtering.cpp \
 	tests/test_windows_command_line.cpp \
 	tests/test_startup_options.cpp \

@@ -13,6 +13,7 @@
 #include "panels/scene_panel.hpp"
 #include "services/key_shortcuts.hpp"
 #include "services/import_manager_service.hpp"
+#include "services/scene_saver_service.hpp"
 
 EditorApplication::EditorApplication(
         SceneManager &sceneManager,
@@ -55,6 +56,7 @@ EditorApplication::EditorApplication(
 
         m_services.emplace_back(std::make_unique<KeyShortcuts>(m_editorContext));
         m_services.emplace_back(std::make_unique<ImportManagerService>(m_editorContext));
+        m_services.emplace_back(std::make_unique<SceneSaverService>(m_editorContext));
 
         for (const auto& service : m_services) {
                 service->start();

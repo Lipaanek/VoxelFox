@@ -6,6 +6,10 @@
 struct WindowStates {
         bool s_showImportManager = false;
         bool s_saveProject = false;
+        bool s_saveScene = false;
+        bool s_newScene = false;
+        bool s_saveSceneAs = false;
+        bool s_openScene = false;
 };
 
 struct EditorContext {

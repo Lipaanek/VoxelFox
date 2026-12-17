@@ -45,7 +45,7 @@ namespace {
                 return line;
         }
 
-        int arrayDepth(std::string_view value) {
+        int arrayDepth(const std::string_view value) {
                 int depth = 0;
                 bool quoted = false;
                 bool escaped = false;

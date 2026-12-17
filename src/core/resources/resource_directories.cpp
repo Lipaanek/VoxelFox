@@ -3,6 +3,8 @@
 #include <fstream>
 #include <io.h>
 
+#include "core/util/util.hpp"
+
 #ifdef WIN32
 system ("pause"); // Only works on Windows
 #endif
