@@ -15,13 +15,14 @@ Scene *SceneManager::getCurrentScene() const {
 }
 
 void SceneManager::update(const float dt) {
+        if (m_currentScene == nullptr) return;
+
         if (m_firstSceneRun == true) {
                 m_firstSceneRun = false;
                 m_currentScene->ready();
         }
 
-        if (m_currentScene)
-                m_currentScene->update(dt);
+        m_currentScene->update(dt);
 }
 
 void SceneManager::render() {

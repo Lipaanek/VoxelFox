@@ -771,6 +771,11 @@ void Editor::initializeProjectSettings() {
         for (auto *setting: ProjectSettings::getByPrefix("prs/")) {
                 this->m_projectSettingsGroups[setting->s_sectionName].push_back(setting);
         }
+
+        for (auto *setting: ProjectSettings::getByPrefix("runtime/")) {
+                if (setting->s_sectionName == "System")
+                        this->m_projectSettingsGroups[setting->s_sectionName].push_back(setting);
+        }
 }
 
 void Editor::initializeEngineSettings() {

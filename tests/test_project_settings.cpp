@@ -64,13 +64,18 @@ TEST_CASE("ProjectSettings keeps the default for fields with mismatched types") 
     std::filesystem::remove_all(path.parent_path());
 }
 
-TEST_CASE("ProjectSettings stores the active project root for runtime resource saving") {
-    const auto projectRoot = std::filesystem::temp_directory_path()
-        / "voxelfox_project_settings_root";
+TEST_CASE("ProjectSettings exposes the active project root as a read-only system setting") {
+    const auto projectRoot = std::filesystem::temp_directory_path() / "voxelfox_project_settings_root";
 
     ProjectSettings::setProjectRoot(projectRoot);
 
     CHECK(ProjectSettings::get<std::string>("runtime/project.path") == projectRoot.string());
+
+    const auto runtimeSettings = ProjectSettings::getByPrefix("runtime/");
+    REQUIRE(runtimeSettings.size() == 1);
+    CHECK(runtimeSettings.front()->s_sectionName == "System");
+    CHECK(runtimeSettings.front()->s_displayName == "Project Path");
+    CHECK(HasFlag(runtimeSettings.front()->s_flags, SettingsFlags::ReadOnly));
 
     ProjectSettings::setProjectRoot({});
 }

@@ -24,14 +24,16 @@ namespace ResourceDirectories {
 
         void copyFile(const std::string &from, const std::string &to, bool bOverWrite) {
                 if (!bOverWrite && (0 == access(to.c_str(), 0x00))) {
-                        throw std::runtime_error("Output file already exists");
+                        Util::Log::error("Output file already exists");
+
+                        return;
                 }
 
                 std::ifstream ifs(from.c_str(), std::ios::binary);
-                if (!ifs.is_open()) { throw std::runtime_error("Unable to open input file"); }
+                if (!ifs.is_open()) { Util::Log::error("Unable to open input file"); return; }
 
                 std::ofstream ofs(to.c_str(), std::ios::trunc | std::ios::binary);
-                if (!ofs.is_open()) { throw std::runtime_error("Unable to open output file"); }
+                if (!ofs.is_open()) { Util::Log::error("Unable to open output file"); return; }
 
                 ifs.seekg(0, std::ios::end);
                 std::ifstream::pos_type size = ifs.tellg();
@@ -40,9 +42,9 @@ namespace ResourceDirectories {
                 std::string sData(size, std::string::value_type());
 
                 ifs.read(&sData[0], size);
-                if (!ifs.good()) { throw std::runtime_error("Unable to read input file"); }
+                if (!ifs.good()) { Util::Log::error("Unable to read input file"); return; }
 
                 ofs.write(sData.data(), size);
-                if (!ifs.good()) { throw std::runtime_error("Unable to write output file"); }
+                if (!ifs.good()) { Util::Log::error("Unable to write output file"); return; }
         }
 }

@@ -36,10 +36,7 @@ namespace {
                 std::vector<Path> s_otherFiles;
         };
 
-        std::vector<FormatCandidates> collectFormatCandidates(
-                const std::vector<Path>& files,
-                const std::vector<ImportFormatFilter>& formats
-        ) {
+        std::vector<FormatCandidates> collectFormatCandidates(const std::vector<Path>& files, const std::vector<ImportFormatFilter>& formats) {
                 std::vector<FormatCandidates> candidates;
                 for (const ImportFormatFilter& format : formats) {
                         FormatCandidates formatCandidates {

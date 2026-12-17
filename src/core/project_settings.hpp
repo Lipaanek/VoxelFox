@@ -150,3 +150,7 @@ PROJECT_SETTINGS("prs/window.mode", "Graphics", "Window Mode",
                  "Windowed",
                  "Windowed", "Fullscreen", "Borderless", "Maximized"
 );
+
+PROJECT_SETTINGS("runtime/project.path", "System", "Project Path",
+                 SettingsFlags::ReadOnly, std::string{}
+);

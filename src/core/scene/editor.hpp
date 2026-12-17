@@ -33,7 +33,7 @@ public:
         ) = 0;
 
         virtual std::string processImport(
-                const std::filesystem::path &projectRoot,
+                const Path &projectRoot,
                 bool overwriteExisting
         ) = 0;
 };
@@ -42,8 +42,8 @@ class Editor : public Environment {
 private:
         std::vector<std::unique_ptr<LuaScript> > m_editorScripts;
         ProjectFileHandler m_projectFileHandler{ProjectFile{.file = Util::File("project.vfp")}};
-        std::filesystem::path m_activeProjectPath;
-        std::filesystem::path m_activeProjectRoot;
+        Path m_activeProjectPath;
+        Path m_activeProjectRoot;
 
         ResourceManager m_iconResourceManager;
         std::unordered_map<std::string, ResourceID> m_iconTextureIDs;
@@ -67,7 +67,7 @@ private:
         std::string m_projectHubName = "New Game Project";
         std::string m_projectHubError;
 
-        void createProject(const std::filesystem::path &parentFolder, const std::string &projectName);
+        void createProject(const Path &parentFolder, const std::string &projectName);
 
         void renderProjectHub();
 

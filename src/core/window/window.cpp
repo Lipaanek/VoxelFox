@@ -114,7 +114,7 @@ void Window::updateFramebuffer() {
         glViewport(0, 0, m_framebufferWidth, m_framebufferHeight);
 }
 
-void Window::framebufferSizeCallback(GLFWwindow *window, int width, int height) {
+void Window::framebufferSizeCallback(GLFWwindow *window, const int width, const int height) {
         const auto *context = static_cast<WindowCallbackContext *>(glfwGetWindowUserPointer(window));
         if (!context || !context->window)
                 return;
@@ -122,7 +122,7 @@ void Window::framebufferSizeCallback(GLFWwindow *window, int width, int height) 
         context->window->windowResize(width, height);
 }
 
-void Window::windowResize(int width, int height) {
+void Window::windowResize(const int width, const int height) {
         this->m_width = width;
         this->m_height = height;
 

@@ -95,11 +95,11 @@ namespace ProjectSettings {
         void setProjectRoot(const Path &projectRoot) {
                 set("runtime/project.path", SettingsDescriptor{
                             .s_registryName = "runtime/project.path",
-                            .s_sectionName = "",
-                            .s_displayName = "",
+                            .s_sectionName = "System",
+                            .s_displayName = "Project Path",
                             .s_value = FieldValue{.value = projectRoot.string()},
                             .s_options = {},
-                            .s_flags = SettingsFlags::None
+                            .s_flags = SettingsFlags::ReadOnly
                     });
         }
 
