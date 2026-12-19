@@ -32,19 +32,7 @@ Node *Scene::findNode(const std::int64_t instanceId) const {
         return findNodeRecursive(m_root.get(), instanceId);
 }
 
-void Scene::addUIElement(UIElement element) {
-        m_uiElements.push_back(std::move(element));
-}
-
-std::vector<UIElement> &Scene::getUIElements() {
-        return m_uiElements;
-}
-
-const std::vector<UIElement> &Scene::getUIElements() const {
-        return m_uiElements;
-}
-
-void Scene::printTree() {
+void Scene::printTree() const {
         if (!m_root) {
                 Util::Log::log("Scene is empty");
                 return;

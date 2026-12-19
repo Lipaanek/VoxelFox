@@ -9,6 +9,7 @@ void FrameDataCollector::collectNode(FrameRenderData &data, Node *node) {
         if (!node->isVisible()) return;
 
         if (const auto *meshNode = dynamic_cast<MeshInstance3D *>(node)) {
+
                 RenderItem3D item3D{};
 
                 item3D.meshID = meshNode->getMesh();
@@ -16,6 +17,7 @@ void FrameDataCollector::collectNode(FrameRenderData &data, Node *node) {
                 item3D.color = {meshNode->getColor(), 1.0f};
 
                 data.objects3D.push_back(item3D);
+
         } else if (const auto *lightNode = dynamic_cast<Light3D *>(node)) {
                 LightItem3D light3D{};
 

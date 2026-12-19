@@ -78,12 +78,9 @@ public:
 
         void setScene(Scene *newScene);
 
-        NODE_PROPERTIES_ROOT(
-                                Node,
-                                NODE_PROPERTY (Node, "name", "Name", &Node::getName, &Node::setName,
-                                NodePropertyFlags::None),
-                        NODE_PROPERTY(Node, "visible", "Visible", &Node::isVisible, &Node::setVisible,
-                                      NodePropertyFlags::None)
+        NODE_PROPERTIES_ROOT(Node,
+                             NODE_PROPERTY (Node, "name", "Name", &Node::getName, &Node::setName, NodePropertyFlags::None),
+                             NODE_PROPERTY(Node, "visible", "Visible", &Node::isVisible, &Node::setVisible, NodePropertyFlags::None)
         )
 
 protected:

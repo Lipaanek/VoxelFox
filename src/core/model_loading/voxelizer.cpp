@@ -130,7 +130,6 @@ std::vector<GPUVoxel> Voxelizer::voxelize(const MeshData &mesh, float gridSize) 
 
         program.dispatch(ceilDiv(triCount, kWorkGroupSize), 1, 1);
 
-        // glGetBufferSubData below already synchronizes with the GPU, so no glFinish().
         glMemoryBarrier(GL_ALL_BARRIER_BITS);
 
         std::vector<GLuint> counter(1);

@@ -17,7 +17,6 @@ private:
         LuaEngine m_lua_;
         std::unique_ptr<Node> m_root = nullptr;
         Lighting m_lighting;
-        std::vector<UIElement> m_uiElements;
         ResourceManager m_resourceManager;
 
 public:
@@ -37,13 +36,7 @@ public:
         LuaEngine &lua() { return m_lua_; }
         Util::EventBus &eventBus() { return m_eventBus_; }
 
-        void addUIElement(UIElement element);
-
         [[nodiscard]] Node *findNode(std::int64_t instanceId) const;
-
-        [[nodiscard]] std::vector<UIElement> &getUIElements();
-
-        [[nodiscard]] const std::vector<UIElement> &getUIElements() const;
 
         virtual void update(const float dt) {
                 this->m_lua_.runUpdate(dt);
@@ -71,5 +64,5 @@ public:
                 return this->m_lighting;
         }
 
-        void printTree();
+        void printTree() const;
 };
