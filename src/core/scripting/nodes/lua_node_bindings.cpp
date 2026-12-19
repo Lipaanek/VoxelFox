@@ -155,7 +155,7 @@ namespace {
                         node->getScene()->eventBus().emit("node.set_position", event);
                         return 0;
                 }
-                return luaL_error(L, "set_position is only available on Node3D and UINode nodes");
+                return luaL_error(L, "set_position is only available on Node3D");
         }
 
         int nodeGetPosition(lua_State *L) {
