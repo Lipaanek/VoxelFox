@@ -38,16 +38,16 @@ uniform float gridSize;
 uniform uint triCount;
 uniform uint cellLimit;
 
-bool planeBoxOverlap(vec3 normal, float vert, vec3 halfSize) {
+bool planeBoxOverlap(vec3 normal, vec3 vert, vec3 halfSize) {
     vec3 vmin;
     vec3 vmax;
     for (int q = 0; q < 3; q++) {
         if (normal[q] > 0.0) {
-            vmin[q] = -halfSize[q] - vert;
-            vmax[q] =  halfSize[q] - vert;
+            vmin[q] = -halfSize[q] - vert[q];
+            vmax[q] =  halfSize[q] - vert[q];
         } else {
-            vmin[q] =  halfSize[q] - vert;
-            vmax[q] = -halfSize[q] - vert;
+            vmin[q] =  halfSize[q] - vert[q];
+            vmax[q] = -halfSize[q] - vert[q];
         }
     }
     if (dot(normal, vmin) > 0.0) return false;
@@ -101,29 +101,29 @@ bool triBoxOverlap(vec3 center, vec3 halfSize, vec3 v0, vec3 v1, vec3 v2) {
     fex = abs(e1.x);
     fey = abs(e1.y);
     fez = abs(e1.z);
-    if (!testAxisX(e1.z, e1.y, v0, v1, halfSize, fez, fey)) return false;
-    if (!testAxisY(e1.z, e1.x, v0, v1, halfSize, fez, fex)) return false;
+    if (!testAxisX(e1.z, e1.y, v0, v2, halfSize, fez, fey)) return false;
+    if (!testAxisY(e1.z, e1.x, v0, v2, halfSize, fez, fex)) return false;
     if (!testAxisZ(e1.y, e1.x, v0, v1, halfSize, fey, fex)) return false;
 
     fex = abs(e2.x);
     fey = abs(e2.y);
     fez = abs(e2.z);
-    if (!testAxisX(e2.z, e2.y, v0, v2, halfSize, fez, fey)) return false;
-    if (!testAxisY(e2.z, e2.x, v0, v2, halfSize, fez, fex)) return false;
+    if (!testAxisX(e2.z, e2.y, v0, v1, halfSize, fez, fey)) return false;
+    if (!testAxisY(e2.z, e2.x, v0, v1, halfSize, fez, fex)) return false;
     if (!testAxisZ(e2.y, e2.x, v1, v2, halfSize, fey, fex)) return false;
 
     const vec3 normal = cross(e0, e1);
-    if (!planeBoxOverlap(normal, -dot(normal, v0), halfSize)) return false;
+    if (!planeBoxOverlap(normal, v0, halfSize)) return false;
 
     return true;
 }
 
 void main() {
-    const uvec3 dims = uvec3(gridDims);
+    const uvec3 dimensions = uvec3(gridDims);
     const uint stride = gl_NumWorkGroups.x * gl_WorkGroupSize.x;
     const vec3 halfSize = vec3(gridSize) * 0.5;
     const vec3 gridMin = gridOrigin;
-    const vec3 gridMax = gridOrigin + vec3(dims) * gridSize;
+    const vec3 gridMax = gridOrigin + vec3(dimensions) * gridSize;
 
     for (uint t = gl_GlobalInvocationID.x; t < triCount; t += stride) {
         const TriData tri = tris[t];
@@ -138,7 +138,7 @@ void main() {
         const vec3 bmax = clamp(max(max(v0, v1), v2), gridMin, gridMax);
 
         const ivec3 minCell = max(ivec3(0), ivec3(floor((bmin - gridOrigin) / gridSize)));
-        const ivec3 maxCell = min(ivec3(dims) - 1, ivec3(floor((bmax - gridOrigin) / gridSize)));
+        const ivec3 maxCell = min(ivec3(dimensions) - 1, ivec3(floor((bmax - gridOrigin) / gridSize)));
 
         for (int z = minCell.z; z <= maxCell.z; z++) {
             for (int y = minCell.y; y <= maxCell.y; y++) {
@@ -146,7 +146,7 @@ void main() {
                     const vec3 center = gridOrigin + (vec3(float(x), float(y), float(z)) + 0.5) * gridSize;
                     if (!triBoxOverlap(center, halfSize, v0, v1, v2)) continue;
 
-                    const uint cellIdx = (uint(z) * dims.y + uint(y)) * dims.x + uint(x);
+                    const uint cellIdx = (uint(z) * dimensions.y + uint(y)) * dimensions.x + uint(x);
                     if (cellIdx >= cellLimit) continue;
                     if (atomicExchange(occupied[cellIdx], 1u) == 0u) {
                         const uint outIdx = atomicAdd(count, 1u);

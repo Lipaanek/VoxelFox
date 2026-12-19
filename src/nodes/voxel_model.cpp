@@ -64,9 +64,9 @@ glm::ivec3 VoxelModel::snapToGrid(const glm::vec3 worldPos) const {
 }
 
 VoxelHash VoxelModel::computeHash(const glm::ivec3 pos) const {
-        uint32_t ux = static_cast<uint32_t>(pos.x) ^ 0x80000000u;
-        uint32_t uy = static_cast<uint32_t>(pos.y) ^ 0x80000000u;
-        uint32_t uz = static_cast<uint32_t>(pos.z) ^ 0x80000000u;
+        const uint32_t ux = static_cast<uint32_t>(pos.x) ^ 0x80000000u;
+        const uint32_t uy = static_cast<uint32_t>(pos.y) ^ 0x80000000u;
+        const uint32_t uz = static_cast<uint32_t>(pos.z) ^ 0x80000000u;
 
         uint64_t h = 1469598103934665603ULL;
         h ^= ux;
@@ -184,7 +184,7 @@ void VoxelModel::bake() {
         if (auto *scene = getScene()) {
                 const ResourceID meshID = getMesh();
                 if (meshID != 0) {
-                        if (auto resource = scene->getResourceManager().getResource<MeshResource>(meshID)) {
+                        if (const auto resource = scene->getResourceManager().getResource<MeshResource>(meshID)) {
                                 if (!resource->setup(meshData))
                                         return;
                         } else {

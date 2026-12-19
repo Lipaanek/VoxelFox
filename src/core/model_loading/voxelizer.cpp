@@ -62,15 +62,14 @@ std::vector<GPUVoxel> Voxelizer::voxelize(const MeshData &mesh, float gridSize) 
         const glm::uvec3 gridDims(
                 std::max(1u, static_cast<unsigned int>(std::ceil(extent.x / gridSize))),
                 std::max(1u, static_cast<unsigned int>(std::ceil(extent.y / gridSize))),
-                std::max(1u, static_cast<unsigned int>(std::ceil(extent.z / gridSize))));
+                std::max(1u, static_cast<unsigned int>(std::ceil(extent.z / gridSize)))
+        );
 
-        const unsigned long long totalCells =
-                        static_cast<unsigned long long>(gridDims.x) * gridDims.y * gridDims.z;
-        const size_t cellCount = static_cast<size_t>(std::min<unsigned long long>(totalCells, kMaxCellCount));
+        const unsigned long long totalCells = static_cast<unsigned long long>(gridDims.x) * gridDims.y * gridDims.z;
+        const auto cellCount = static_cast<size_t>(std::min<unsigned long long>(totalCells, kMaxCellCount));
 
         if (totalCells > kMaxCellCount)
-                Util::Log::error("Voxelizer: grid too large (" + std::to_string(totalCells)
-                                 + " cells), clamped to " + std::to_string(kMaxCellCount));
+                Util::Log::error("Voxelizer: grid too large (" + std::to_string(totalCells) + " cells), clamped to " + std::to_string(kMaxCellCount));
 
         std::vector<TriData> tris;
         tris.reserve(mesh.s_indices.size() / 3);
@@ -86,7 +85,7 @@ std::vector<GPUVoxel> Voxelizer::voxelize(const MeshData &mesh, float gridSize) 
                 });
         }
 
-        const unsigned int triCount = static_cast<unsigned int>(tris.size());
+        const auto triCount = static_cast<unsigned int>(tris.size());
 
         ShaderProgram &program = computeProgram();
         if (program.getID() == 0) {
