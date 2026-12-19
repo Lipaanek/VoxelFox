@@ -2,7 +2,7 @@
 
 `const` -> This method doesn't have any side effects. It doesn't modify any of the instance's member variables.
 
-`virtual` -> This method should be typically overriden by the user to have any effect.
+`virtual` -> This method should be typically overridden by the user to have any effect.
 
 ## Methods
 | Type | Method |
@@ -10,11 +10,11 @@
 | void     | ready() `const` `virtual`       |
 | void         | update(dt: number) `const` `virtual`                                |
 
-# Node {#node}
+# Node
 
 Inherits: None
 
-Inherited by: [Node3D](#voxel)
+Inherited by: [Node3D](#node3d)
 
 ## Methods
 | Type | Method |
@@ -36,11 +36,11 @@ Inherited by: [Node3D](#voxel)
 | number                                                             | get_instance_id() `const`                                                                                                                                                                                                                                                                                                                  |
 | Node                                                                   | get_child(name: String) `const`                                                                                                                                                                                                                                                                                                                                           |
 
-# Node3D {#node3d}
+# Node3D
 
 Inherits: [Node](#node)
 
-Inherited by: [MeshInstance3D](#mesh), [Light3D](#light)
+Inherited by: [MeshInstance3D](#meshinstance3d), [Light3D](#light)
 
 ## Methods
 | Type | Method |
@@ -53,7 +53,7 @@ Inherited by: [MeshInstance3D](#mesh), [Light3D](#light)
 | Vector3                               | get_rotation() `const`                                                                                                                                           |
 | Node3D                                      | get_parent() `const`                                                                                                                                                                 |
 
-# MeshInstance3D {#mesh}
+# MeshInstance3D
 
 Inherits: [Node3D](#node3d) < [Node](#node)
 
@@ -65,9 +65,9 @@ Inherited by: [Voxel](#voxel)
 | void     | set_color(value: Vector3)       |
 | Vector3         | get_color() `const`                                |
 
-# Voxel {#voxel}
+# Voxel
 
-Inherits: [MeshInstance3D](#mesh) < [Node3D](#node3d) < [Node](#node)
+Inherits: [MeshInstance3D](#meshinstance3d) < [Node3D](#node3d) < [Node](#node)
 
 Inherited by: None
 
@@ -77,7 +77,7 @@ Inherited by: None
 | void     | set_size(value: number)       |
 | number         | get_size() `const`                              |
 
-# Light3D {#light}
+# Light3D
 
 Inherits: [Node3D](#node3d) < [Node](#node)
 
