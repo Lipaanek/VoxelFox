@@ -14,7 +14,6 @@ class LuaScript {
 private:
         LuaEngine &m_engine_;
         class Node *m_attachedNode_ = nullptr;
-        Util::EventBus *m_eventBus_ = nullptr;
         int m_environmentRef_ = LUA_NOREF;
 
         void releaseEnvironment();

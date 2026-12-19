@@ -32,6 +32,14 @@ public:
                 }
         }
 
+        std::unique_ptr<Node> takeRoot() {
+                if (!m_root)
+                        return nullptr;
+
+                setRoot(nullptr);
+                return std::move(m_root);
+        }
+
         Node *getRoot() const { return this->m_root.get(); }
         LuaEngine &lua() { return m_lua_; }
         Util::EventBus &eventBus() { return m_eventBus_; }

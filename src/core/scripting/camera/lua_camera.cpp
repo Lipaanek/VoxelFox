@@ -8,7 +8,7 @@
 #include <stdexcept>
 
 namespace {
-        constexpr const char *CAMERA_REGISTRY_KEY = "voxelfox_camera";
+        constexpr auto CAMERA_REGISTRY_KEY = "voxelfox_camera";
 
         Camera *getCamera(lua_State *L) {
                 lua_getfield(L, LUA_REGISTRYINDEX, CAMERA_REGISTRY_KEY);

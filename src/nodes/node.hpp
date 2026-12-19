@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "../core/scripting/lua_script.hpp"
+#include "../core/scripting/nodes/lua_node_bindings.hpp"
 #include "node_properties.hpp"
 #include "core/util/util.hpp"
 
@@ -28,18 +29,16 @@ public:
 
         virtual void onTreeEnter(Scene *newScene) {
                 if (this->m_script_ == nullptr) return;
-
-                if (!this->m_script_->call("enter_tree")) {
-                        Util::Log::warning("Function 'enter_tree' doesn't exist");
-                }
+                this->m_script_->call("on_tree_enter", [newScene](lua_State *L) {
+                        LuaNodeBindings::pushSceneObject(L, *newScene);
+                });
         }
 
         virtual void onTreeExit(Scene *currentScene) {
                 if (this->m_script_ == nullptr) return;
-
-                if (!this->m_script_->call("exit_tree")) {
-                        Util::Log::warning("Function 'exit_tree' doesn't exist");
-                }
+                this->m_script_->call("on_tree_exit", [currentScene](lua_State *L) {
+                        LuaNodeBindings::pushSceneObject(L, *currentScene);
+                });
         }
 
         void setVisible(const bool value) {
@@ -49,6 +48,8 @@ public:
         void addChild(std::unique_ptr<Node> child);
 
         void removeChild(const Node *child);
+
+        std::unique_ptr<Node> detachChild(const Node *child);
 
         [[nodiscard]] bool hasChildren() const {
                 return !this->m_children.empty();

@@ -9,7 +9,6 @@
 #include "../scene/scene.hpp"
 #include "../util/event_bus.hpp"
 #include "../util/util.hpp"
-#include "events/lua_event_bindings.hpp"
 #include "nodes/lua_node_bindings.hpp"
 
 LuaScript::LuaScript(LuaEngine &engine)
@@ -27,8 +26,6 @@ LuaScript::~LuaScript() {
 
 void LuaScript::releaseEnvironment() {
         lua_State *L = m_engine_.state();
-        if (m_eventBus_)
-                m_eventBus_->unsubscribeOwner(this);
         if (m_environmentRef_ != LUA_NOREF) {
                 luaL_unref(L, LUA_REGISTRYINDEX, m_environmentRef_);
                 m_environmentRef_ = LUA_NOREF;
@@ -38,9 +35,6 @@ void LuaScript::releaseEnvironment() {
 LoadScriptResult LuaScript::setScript(const char *path, const std::vector<std::string> &flags) {
         lua_State *L = m_engine_.state();
         releaseEnvironment();
-        m_eventBus_ = m_attachedNode_ && m_attachedNode_->getScene()
-                              ? &m_attachedNode_->getScene()->eventBus()
-                              : m_engine_.eventBus();
 
         const std::string source = Util::File::read(path);
         if (source.empty()) {
@@ -84,11 +78,12 @@ LoadScriptResult LuaScript::setScript(const char *path, const std::vector<std::s
         lua_pushvalue(L, environmentIndex);
         lua_setfield(L, environmentIndex, "_G");
 
-        if (m_eventBus_)
-                LuaEventBindings::pushApi(L, *m_eventBus_, this);
-        else
-                lua_pushnil(L);
-        lua_setfield(L, environmentIndex, "EventBus");
+        lua_createtable(L, 0, 2);
+        lua_pushinteger(L, 0);
+        lua_setfield(L, -2, "Directional");
+        lua_pushinteger(L, 1);
+        lua_setfield(L, -2, "Point");
+        lua_setfield(L, environmentIndex, "LightType");
 
         if (m_attachedNode_)
                 LuaNodeBindings::pushNodePrototype(L, *m_attachedNode_);

@@ -19,8 +19,6 @@ public:
 
         void setLightType(LightType type);
 
-        void setLightPosition(glm::vec3 position);
-
         void setLightDirection(glm::vec3 direction);
 
         void setColor(glm::vec3 color);
@@ -29,7 +27,7 @@ public:
 
         void setRange(float range);
 
-        [[nodiscard]] glm::vec3 getLightPosition() const;
+        void setPosition(const glm::vec3 &position) override;
 
         [[nodiscard]] glm::vec3 getColor() const;
 
@@ -46,8 +44,8 @@ public:
         NODE_PROPERTIES(Light3D,
                         Node3D,
 
-                        NODE_PROPERTY (Light3D, "position", "Position", &Light3D::getLightPosition,
-                                &Light3D::setLightPosition, NodePropertyFlags::None),
+                        NODE_PROPERTY (Light3D, "position", "Position", &Light3D::getPosition,
+                                &Light3D::setPosition, NodePropertyFlags::None),
                         NODE_PROPERTY(Light3D, "light_type", "Light Type", &Light3D::getLightType,
                                 &Light3D::setLightType, NodePropertyFlags::None),
                         NODE_PROPERTY(Light3D, "direction", "Direction", &Light3D::getLightDirection,

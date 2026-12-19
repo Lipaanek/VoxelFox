@@ -1,6 +1,6 @@
 local self = setmetatable({}, Node)
 
-function enter_tree()
+function on_tree_enter(scene)
 end
 
 function set_position_from_args(x, y, z)

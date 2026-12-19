@@ -6,12 +6,12 @@
 #include "../../input/input_system.hpp"
 
 namespace {
-        constexpr const char *INPUT_REGISTRY_KEY = "voxelfox_input_system";
-        constexpr const char *INPUT_SCOPE_REGISTRY_KEY = "voxelfox_input_map_scope";
+        constexpr auto INPUT_REGISTRY_KEY = "voxelfox_input_system";
+        constexpr auto INPUT_SCOPE_REGISTRY_KEY = "voxelfox_input_map_scope";
 
         InputSystem *getInputSystem(lua_State *L) {
                 lua_getfield(L, LUA_REGISTRYINDEX, INPUT_REGISTRY_KEY);
-                InputSystem *input = static_cast<InputSystem *>(lua_touserdata(L, -1));
+                auto *input = static_cast<InputSystem *>(lua_touserdata(L, -1));
                 lua_pop(L, 1);
 
                 if (!input)

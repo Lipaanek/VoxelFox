@@ -1,8 +1,9 @@
 ---@meta
----Engine entry point, called once after the script is loaded
+
+---Called once after the script is loaded.
 function ready() end
 
----Engine entry point, called every frame with delta time
+---Called every frame.
 ---@param dt number
 function update(dt) end
 
@@ -19,62 +20,139 @@ Vector3 = {}
 ---@return Vector3
 function Vector3.new(x, y, z) end
 
----@class Vector2
----@field x number
----@field y number
-Vector2 = {}
-
----@constructor
----@param x number
----@param y number
----@return Vector2
-function Vector2.new(x, y) end
-
 ---@class Node
 Node = {}
+
+---@param new_scene Scene
+function Node.on_tree_enter(new_scene) end
+
+---@param current_scene Scene
+function Node.on_tree_exit(current_scene) end
+
+---@param value boolean
+function Node.set_visible(value) end
+
+---@param child Node
+function Node.add_child(child) end
+
+---@param child Node
+function Node.remove_child(child) end
+
+---@return boolean
+function Node.has_children() end
+
+---@return boolean
+function Node.is_visible() end
+
+---@param child_name string
+---@return Node|nil
+function Node.get_child(child_name) end
+
+---@return Scene
+function Node.get_scene() end
+
+---@return Node|nil
+function Node.get_parent() end
+
+---@return Node[]
+function Node.get_children() end
 
 ---@return string
 function Node.get_name() end
 
----@param name string
----@return Node?
-function Node.get_child(name) end
+---@param value string
+function Node.set_name(value) end
 
----@param path string
----@return Node?
-function Node.get_node(path) end
+---@param value Scene
+function Node.set_scene(value) end
 
----@return Node?
-function Node.get_root() end
+---@return number
+function Node.get_instance_id() end
 
----@param position Vector2|Vector3
-function Node.set_position(position) end
+---@class Node3D : Node
+Node3D = {}
 
----@return Vector2|Vector3
-function Node.get_position() end
+---@param value Vector3
+function Node3D.set_position(value) end
 
-function Node.enter_tree() end
+---@param value Vector3
+function Node3D.set_scale(value) end
 
-function Node.exit_tree() end
+---@param value Vector3
+function Node3D.set_rotation(value) end
 
----@class Event
----@field name string
+---@return Vector3
+function Node3D.get_position() end
 
----@class EventBus
-EventBus = {}
+---@return Vector3
+function Node3D.get_global_position() end
 
----@param name string
----@param callback fun(event: Event)
----@return integer subscriptionId
-function EventBus.subscribe(name, callback) end
+---@return Vector3
+function Node3D.get_rotation() end
 
----@param name string
----@param data table<string, boolean|number|string>?
-function EventBus.emit(name, data) end
+---@return Node3D|nil
+function Node3D.get_parent() end
 
----@param subscriptionId integer
----@return boolean unsubscribed
-function EventBus.unsubscribe(subscriptionId) end
+---@class MeshInstance3D : Node3D
+MeshInstance3D = {}
+
+---@param value Vector3
+function MeshInstance3D.set_color(value) end
+
+---@return Vector3
+function MeshInstance3D.get_color() end
+
+---@class Voxel : MeshInstance3D
+Voxel = {}
+
+---@param value number
+function Voxel.set_size(value) end
+
+---@return number
+function Voxel.get_size() end
+
+---@enum LightType
+LightType = {
+        Directional = 0,
+        Point = 1,
+}
+
+---@class Light3D : Node3D
+Light3D = {}
+
+---@param value LightType
+function Light3D.set_light_type(value) end
+
+---@param value Vector3
+function Light3D.set_light_direction(value) end
+
+---@param value Vector3
+function Light3D.set_color(value) end
+
+---@param value number
+function Light3D.set_energy(value) end
+
+---@param value number
+function Light3D.set_range(value) end
+
+---@return LightType
+function Light3D.get_light_type() end
+
+---@return Vector3
+function Light3D.get_light_direction() end
+
+---@class Scene
+Scene = {}
+
+---@param id number
+---@return Node|nil
+function Scene.find_node(id) end
+
+---@param value Node
+function Scene.set_root(value) end
+
+---@return Node|nil
+function Scene.get_root() end
 
 ---@class Camera
 Camera = {}
@@ -100,19 +178,19 @@ function Camera.get_pitch() end
 ---@class Input
 Input = {}
 
----@param name string action name
+---@param name string
 ---@return boolean
 function Input.is_active(name) end
 
----@param name string action name
+---@param name string
 ---@return boolean
 function Input.is_pressed(name) end
 
----@param name string action name
+---@param name string
 ---@return boolean
 function Input.is_released(name) end
 
----@param name string axis name
+---@param name string
 ---@return number
 function Input.axis(name) end
 

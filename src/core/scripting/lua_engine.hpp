@@ -33,7 +33,6 @@ private:
         LuaFlags m_flags_;
         std::vector<LuaScript *> m_scripts_;
         bool m_apiBindingsRegistered_ = false;
-        Util::EventBus *m_eventBus_ = nullptr;
 
 public:
         LuaEngine();
@@ -50,7 +49,6 @@ public:
 
         [[nodiscard]] lua_State *state() const;
 
-        [[nodiscard]] Util::EventBus *eventBus() const;
 
         void registerApiBindings(const LuaApiRegistry &registry, const LuaApiContext &context);
 

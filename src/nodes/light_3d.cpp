@@ -28,12 +28,13 @@ float Light3D::getEnergy() const {
         return this->m_light.energy;
 }
 
-glm::vec3 Light3D::getLightPosition() const {
-        return this->m_transform.s_position;
-}
-
 float Light3D::getRange() const {
         return this->m_light.range;
+}
+
+void Light3D::setPosition(const glm::vec3 &position) {
+        this->m_transform.s_position = position;
+        this->getLightObject().position = position;
 }
 
 LightType Light3D::getLightType() const {
@@ -66,13 +67,6 @@ void Light3D::setLightDirection(const glm::vec3 direction) {
 
 void Light3D::setLightType(const LightType type) {
         this->m_light.type = type;
-
-        updateLight();
-}
-
-void Light3D::setLightPosition(const glm::vec3 position) {
-        this->m_transform.s_position = position;
-        this->setPosition(position);
 
         updateLight();
 }

@@ -13,5 +13,4 @@ struct LuaApiContext {
         Camera *camera = nullptr;
         InputSystem *inputSystem = nullptr;
         InputMapScope inputMapScope = InputMapScope::Runtime;
-        Util::EventBus *eventBus = nullptr;
 };

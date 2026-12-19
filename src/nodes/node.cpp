@@ -19,6 +19,10 @@ Node::Node()
 Node::~Node() = default;
 
 void Node::removeChild(const Node *child) {
+        detachChild(child);
+}
+
+std::unique_ptr<Node> Node::detachChild(const Node *child) {
         const auto it = std::find_if(
                 m_children.begin(),
                 m_children.end(),
@@ -27,9 +31,13 @@ void Node::removeChild(const Node *child) {
                 }
         );
 
-        if (it != m_children.end()) {
-                m_children.erase(it);
-        }
+        if (it == m_children.end())
+                return nullptr;
+
+        std::unique_ptr<Node> detached = std::move(*it);
+        detached->m_parent = nullptr;
+        m_children.erase(it);
+        return detached;
 }
 
 LuaScript *Node::script() const {

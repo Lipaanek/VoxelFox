@@ -38,8 +38,6 @@ LuaEngine::LuaEngine() {
 }
 
 LuaEngine::~LuaEngine() {
-        if (this->m_eventBus_)
-                this->m_eventBus_->unsubscribeOwner(this->m_L);
         if (this->m_L)
                 lua_close(this->m_L);
 }
@@ -48,15 +46,10 @@ lua_State *LuaEngine::state() const {
         return this->m_L;
 }
 
-Util::EventBus *LuaEngine::eventBus() const {
-        return this->m_eventBus_;
-}
-
 void LuaEngine::registerApiBindings(const LuaApiRegistry &registry, const LuaApiContext &context) {
         if (m_apiBindingsRegistered_)
                 throw std::logic_error("Lua API bindings are already registered");
 
-        this->m_eventBus_ = context.eventBus;
         registry.registerAll(this->m_L, context);
         m_apiBindingsRegistered_ = true;
 }

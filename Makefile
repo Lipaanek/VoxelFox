@@ -67,7 +67,6 @@ SRCS = \
 	src/core/input/action_map.cpp \
 	src/core/input/input_system.cpp \
 	src/core/scripting/lua_engine.cpp \
-	src/core/scripting/events/lua_event_bindings.cpp \
 	src/core/scripting/nodes/lua_node_bindings.cpp \
 	src/core/scripting/lua_api_registry.cpp \
 	src/core/scripting/lua_flags.cpp \

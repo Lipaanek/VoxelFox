@@ -18,7 +18,6 @@ Environment::Environment(const EnvironmentObjects &objects)
                         .camera = &m_camera,
                         .inputSystem = &m_inputSystem,
                         .inputMapScope = objects.s_inputMapScope,
-                        .eventBus = &m_eventBus
                 }
         );
 }
@@ -38,7 +37,6 @@ void Environment::setScene(std::unique_ptr<Scene> scene) const {
                         {
                                 .camera = &m_camera,
                                 .inputSystem = &m_inputSystem,
-                                .eventBus = &scene->eventBus()
                         }
                 );
 

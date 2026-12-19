@@ -11,7 +11,7 @@ struct Light {
         glm::vec3 color{1.0f};
         float energy = 1.0f; // total light output
         float range = 10.0f; // distance at which point light fades to zero
-        glm::vec3 position{0.0f};
+        glm::vec3 position {};
 };
 
 class SceneLights {

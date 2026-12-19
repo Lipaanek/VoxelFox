@@ -14,7 +14,7 @@ public:
 
         explicit Node3D(const std::string &name);
 
-        void setPosition(const glm::vec3 &position);
+        virtual void setPosition(const glm::vec3 &position);
 
         void setScale(const glm::vec3 &scale);
 
