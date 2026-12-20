@@ -12,6 +12,7 @@
 #include "core/resources/resource_saver.hpp"
 #include "core/util/util.hpp"
 #include "../editor_context.hpp"
+#include "editor/events/scene_events.hpp"
 
 namespace {
         std::string lowercaseExtension(const Path& path) {
@@ -219,6 +220,7 @@ ImportManagerService::ImportManagerService(EditorContext& editorContext)
                 },
                 this
         );
+
 
         publishViewState();
 }

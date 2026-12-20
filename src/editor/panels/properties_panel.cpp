@@ -233,8 +233,8 @@ void PropertiesPanel::renderPanel() {
                 ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
 
                 ResourcePickerRenderContext resourcePickerContext {
-                        m_resourcePickerService,
-                        *scene
+                        .service = m_resourcePickerService,
+                        .scene = *scene
                 };
                 for (const NodePropertyDescriptor &property: selectedNode->getProperties())
                         drawProperty(

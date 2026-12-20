@@ -27,7 +27,7 @@ ScenePanel::ScenePanel(EditorContext &editorContext)
         : Panel("Scene"),
           m_editorContext(editorContext),
           m_addNodePopup(editorContext),
-          m_renamePopup(editorContext) {
+          m_nodeRenamePopup(editorContext) {
 }
 
 void ScenePanel::renderPanel() {
@@ -56,7 +56,7 @@ void ScenePanel::renderPanel() {
         }
 
         m_addNodePopup.render();
-        m_renamePopup.render();
+        m_nodeRenamePopup.render();
 }
 
 void ScenePanel::drawNode(Node *node, Node *selectedNode, const bool defaultOpen) {
@@ -84,7 +84,7 @@ void ScenePanel::drawNode(Node *node, Node *selectedNode, const bool defaultOpen
 
                         if (ImGui::MenuItem("Rename")) {
                                 m_editorContext.s_selectionManager.select(node->getInstanceId());
-                                m_renamePopup.open();
+                                m_nodeRenamePopup.open();
                         }
 
                         if (ImGui::MenuItem("Add Child")) {

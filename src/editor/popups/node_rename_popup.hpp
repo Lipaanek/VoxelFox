@@ -6,13 +6,13 @@
 
 struct EditorContext;
 
-class RenamePopup final : public ModalPopup {
+class NodeRenamePopup final : public ModalPopup {
 private:
         EditorContext &m_editorContext;
         std::array<char, 4096> m_nameBuffer{};
 
 public:
-        explicit RenamePopup(EditorContext &editorContext);
+        explicit NodeRenamePopup(EditorContext &editorContext);
 
         void open();
 

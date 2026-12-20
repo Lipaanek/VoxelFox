@@ -5,7 +5,9 @@
 
 #include <array>
 
-class EditorContext;
+#include "editor/popups/file_rename_popup.hpp"
+
+struct EditorContext;
 
 class PropertiesPanel final : public Panel {
 private:

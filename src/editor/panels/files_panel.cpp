@@ -10,7 +10,7 @@
 #include "editor/widgets/drop_file_widget.hpp"
 
 FilesPanel::FilesPanel(EditorContext& editorContext)
-        : Panel("Files"), m_editorContext(editorContext) {
+        : Panel("Files"), m_editorContext(editorContext), m_fileRenamePopup(editorContext) {
 }
 
 void FilesPanel::drawFile(const std::filesystem::directory_entry& file) {
@@ -32,10 +32,10 @@ void FilesPanel::drawFile(const std::filesystem::directory_entry& file) {
                 .hasChildren = Util::hasChildren(file.path()),
                 .selected = false,
                 .defaultOpen = false,
-                .onSelect = [] {
-                        Util::Log::log("File selected");
+                .onSelect = [this, file]() -> void {
+                        m_editorContext.s_selectionManager.select(file.path().string());
                 },
-                .drawContextMenu = [file, this] {
+                .drawContextMenu = [file, this]() -> void {
                         if (!ImGui::BeginPopupContextItem("##FileContextMenu", ImGuiPopupFlags_MouseButtonRight)) {
                                 return;
                         }
@@ -43,6 +43,9 @@ void FilesPanel::drawFile(const std::filesystem::directory_entry& file) {
                         if (ImGui::MenuItem("Delete")) {
                                 m_editorContext.s_eventBus.emit("editor.file.delete_request",
                                         DeleteFileRequested { file.path().string() });
+                        }
+                        if (ImGui::MenuItem("Rename")) {
+                                m_fileRenamePopup.open();
                         }
 
                         ImGui::EndPopup();
@@ -52,7 +55,7 @@ void FilesPanel::drawFile(const std::filesystem::directory_entry& file) {
         };
 
         if (file.is_regular_file()) {
-                item.drawDragDropSource = [file] {
+                item.drawDragDropSource = [file]() -> void {
                         const std::string path = file.path().string();
                         const std::string filename = file.path().filename().string();
                         ImGui::SetDragDropPayload(
@@ -64,7 +67,7 @@ void FilesPanel::drawFile(const std::filesystem::directory_entry& file) {
                 };
         }
 
-        EditorUI::TreeView::draw(item, [this, &file] {
+        EditorUI::TreeView::draw(item, [this, &file]() -> void {
                 if (!file.is_directory())
                         return;
 
@@ -92,4 +95,6 @@ void FilesPanel::renderPanel() {
                 if (!FileFiltering::isExcluded(entry.path()))
                         drawFile(entry);
         }
+
+        m_fileRenamePopup.render();
 }
