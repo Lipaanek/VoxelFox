@@ -12,6 +12,8 @@
 #include <cctype>
 #include <unordered_map>
 
+#include "nodes/mesh_instance_3d.hpp"
+
 namespace {
         std::string toLower(std::string value) {
                 std::transform(
@@ -144,9 +146,21 @@ std::optional<ResourceID> ResourcePickerService::resolve(
         const Path &path
 ) {
         Scene *scene = m_editorContext.s_sceneManager.getCurrentScene();
+
         if (!scene)
                 return std::nullopt;
+
         synchronizeScene(scene);
+
+        const auto selected = m_editorContext.s_selectionManager.selectedNode(*scene);
+        if (path == "") {
+                if (auto *meshNode = dynamic_cast<MeshInstance3D*>(selected)) {
+                        meshNode->setMesh(0);
+
+                        return 0;
+                }
+        }
+
 
         const std::string pathString = path.lexically_normal().string();
         const auto cached = m_idsByPath.find(pathString);

@@ -29,7 +29,7 @@ void FilesPanel::drawFile(const std::filesystem::directory_entry& file) {
                 .icon = ImTextureRef {iconID},
                 .hasChildren = Util::hasChildren(file.path()),
                 .selected = false,
-                .defaultOpen = true,
+                .defaultOpen = false,
                 .onSelect = [] {
                         Util::Log::log("File selected");
                 },

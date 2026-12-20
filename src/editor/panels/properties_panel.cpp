@@ -20,6 +20,7 @@
 #include "core/scene/scene.hpp"
 #include "core/util/util.hpp"
 #include "editor/editor_context.hpp"
+#include "editor/resources/editor_icons.hpp"
 #include "editor/services/resource_picker_service.hpp"
 #include "editor/widgets/drop_file_widget.hpp"
 #include "nodes/node.hpp"
@@ -29,7 +30,6 @@ namespace {
         struct ResourcePickerRenderContext {
                 ResourcePickerService &service;
                 Scene &scene;
-                std::array<char, 256> &searchBuffer;
         };
 
         std::string toLower(std::string value) {
@@ -87,78 +87,16 @@ namespace {
                         displayName = name ? *name : "Resource #" + std::to_string(*resourceID);
                 }
 
-                const std::string buttonId = "##resource_" + property.key;
-                if (ImGui::Button(
-                            displayName.c_str(),
-                            ImVec2(-FLT_MIN, 0.0f)
-                    )) {
-                        context.searchBuffer.fill('\0');
-                        ImGui::OpenPopup(buttonId.c_str());
-                }
+                ImGui::Text(displayName.c_str());
 
-                if (ImGui::BeginPopup(buttonId.c_str())) {
-                        ImGui::SetNextItemWidth(-FLT_MIN);
-                        ImGui::InputTextWithHint(
-                                "##resource_search",
-                                "Search resources",
-                                context.searchBuffer.data(),
-                                context.searchBuffer.size()
+                if (ImGui::ImageButton("###clearResourceButton", EditorIcons::getIconByName("cancel"), ImVec2(16, 16))) {
+                        const auto resolved = context.service.resolve(
+                                property.resourceType,
+                                ""
                         );
-
-                        const std::string search = toLower(context.searchBuffer.data());
-                        if (ImGui::Selectable("None", *resourceID == 0)) {
-                                *resourceID = 0;
-                                ImGui::CloseCurrentPopup();
-                                ImGui::EndPopup();
-                                return true;
+                        if (resolved) {
+                                *resourceID = *resolved;
                         }
-
-                        const auto entries = context.service.list(property.resourceType);
-                        for (const ResourcePickerEntry &entry: entries) {
-                                if (!search.empty()) {
-                                        const std::string entryName = toLower(entry.name);
-                                        if (entryName.find(search) == std::string::npos)
-                                                continue;
-                                }
-
-                                const bool selected = false;
-                                if (ImGui::Selectable(entry.name.c_str(), selected)) {
-                                        const auto resolved = context.service.resolve(
-                                                property.resourceType,
-                                                entry.path
-                                        );
-                                        if (resolved) {
-                                                *resourceID = *resolved;
-                                                ImGui::CloseCurrentPopup();
-                                                ImGui::EndPopup();
-                                                return true;
-                                        }
-                                }
-
-                                if (property.resourceType == NodePropertyResourceType::Texture &&
-                                    ImGui::IsItemHovered()) {
-                                        const auto resolved = context.service.resolve(
-                                                property.resourceType,
-                                                entry.path
-                                        );
-                                        if (resolved) {
-                                                const auto texture =
-                                                        context.scene.getResourceManager().getResource<TextureResource>(
-                                                                *resolved
-                                                        );
-                                                if (texture) {
-                                                        ImGui::BeginTooltip();
-                                                        ImGui::Image(
-                                                                static_cast<ImTextureID>(texture->getTextureID()),
-                                                                ImVec2(128.0f, 128.0f)
-                                                        );
-                                                        ImGui::EndTooltip();
-                                                }
-                                        }
-                                }
-                        }
-
-                        ImGui::EndPopup();
                 }
 
                 if (const auto extensions = context.service.supportedExtensions(property.resourceType)) {
@@ -183,7 +121,7 @@ namespace {
         bool drawPropertyValue(
                 const NodePropertyDescriptor &property,
                 std::any &value,
-                ResourcePickerRenderContext &context
+                const ResourcePickerRenderContext &context
         ) {
                 if (hasNodePropertyFlag(property.flags, NodePropertyFlags::ResourcePicker))
                         return drawResourcePicker(
@@ -296,8 +234,7 @@ void PropertiesPanel::renderPanel() {
 
                 ResourcePickerRenderContext resourcePickerContext {
                         m_resourcePickerService,
-                        *scene,
-                        m_resourceSearch
+                        *scene
                 };
                 for (const NodePropertyDescriptor &property: selectedNode->getProperties())
                         drawProperty(

@@ -16,7 +16,7 @@ DropFileWidget::DropFileWidget(std::vector<std::string> allowedExtensions)
 void DropFileWidget::render() {
         const std::string label = this->m_droppedPath ? this->m_droppedPath->filename().string() : "Drop a file here";
 
-        ImGui::Button(label.c_str(), ImVec2(-FLT_MIN, 0.0f));
+        ImGui::Button(label.c_str(), ImVec2(-FLT_MIN, 100.0));
         if (!ImGui::BeginDragDropTarget())
                 return;
 

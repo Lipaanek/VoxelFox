@@ -20,7 +20,7 @@ public:
         void clearDroppedPath() noexcept;
 
 private:
-        bool acceptsExtension(const Path& path) const;
+        [[nodiscard]] bool acceptsExtension(const Path& path) const;
 
         std::vector<std::string> m_allowedExtensions;
         std::optional<Path> m_droppedPath;
