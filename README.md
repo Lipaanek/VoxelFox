@@ -31,6 +31,8 @@ editor or Playtest, see the [Getting Started guide](GETTING_STARTED.md).
 
 Precompiled releases are available on the [Releases](https://github.com/Lipaanek/VoxelFox/releases) page.
 
+Official [website](https://lipaanek.github.io/VoxelFox-web/) & [docs](https://lipaanek.github.io/VoxelFox-web/documentation.html).
+
 > [!NOTE]
 > A precompiled `.exe` is currently available in the latest release.
 
