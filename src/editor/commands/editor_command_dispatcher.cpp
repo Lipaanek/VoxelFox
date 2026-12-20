@@ -1,5 +1,6 @@
 #include "editor_command_dispatcher.hpp"
 
+#include <format>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -10,6 +11,7 @@
 #include "../../core/util/event_bus.hpp"
 #include "../../core/util/util.hpp"
 #include "../../nodes/node.hpp"
+#include "editor/panels/files_panel.hpp"
 
 EditorCommandDispatcher::EditorCommandDispatcher(EditorContext &ctx)
         : m_editorCtx(ctx) {
@@ -42,6 +44,16 @@ EditorCommandDispatcher::EditorCommandDispatcher(EditorContext &ctx)
                 },
                 this
         );
+
+        m_editorCtx.s_eventBus.subscribe<DeleteFileRequested>(
+                "editor.file.delete_request",
+                [this](const DeleteFileRequested& request) {
+                        m_pendingCommands.emplace_back(DeleteFileCommand {
+                                .path = request.s_path
+                        });
+                }, this
+        );
+
 }
 
 EditorCommandDispatcher::~EditorCommandDispatcher() {
@@ -97,6 +109,10 @@ void EditorCommandDispatcher::processCommands() {
 
                                 Util::Log::log("Node was added to a scene");
                                 m_editorCtx.s_sceneManager.getCurrentScene()->printTree();
+                        } else if constexpr (std::is_same_v<T, DeleteFileCommand>) {
+                                std::filesystem::remove_all(std::filesystem::path { cmd.path });
+
+                                Util::Log::log(std::format("Deleted file from project root: {}", cmd.path));
                         }
                 }, command);
         }

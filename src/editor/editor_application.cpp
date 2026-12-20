@@ -38,7 +38,7 @@ EditorApplication::EditorApplication(
         inputSystem.setEditorDefaultBindings();
 
         m_panels.emplace_back(std::make_unique<ScenePanel>(m_editorContext));
-        m_panels.emplace_back(std::make_unique<FilesPanel>());
+        m_panels.emplace_back(std::make_unique<FilesPanel>(m_editorContext));
         m_panels.emplace_back(std::make_unique<PropertiesPanel>(m_editorContext));
 
         m_editorScripts.emplace_back(std::make_unique<LuaScript>(m_luaEngine));

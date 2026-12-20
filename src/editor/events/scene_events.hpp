@@ -16,7 +16,7 @@ struct DeleteNodeRequested final : Util::Event {
 };
 
 struct RenameNodeRequested final : Util::Event {
-        RenameNodeRequested(const std::int64_t id, std::string newName)
+        explicit RenameNodeRequested(const std::int64_t id, std::string newName)
                 : nodeId(id), name(std::move(newName)) {
         }
 
@@ -25,12 +25,19 @@ struct RenameNodeRequested final : Util::Event {
 };
 
 struct CreateNodeRequested final : Util::Event {
-        CreateNodeRequested(const std::int64_t parentNodeId, const SceneNodeType type)
+        explicit CreateNodeRequested(const std::int64_t parentNodeId, const SceneNodeType type)
                 : parentId(parentNodeId), nodeType(type) {
         }
 
         std::int64_t parentId;
         SceneNodeType nodeType;
+};
+
+struct DeleteFileRequested : Util::Event {
+        explicit DeleteFileRequested(std::string path) : s_path(std::move(path)) {
+        }
+
+        std::string s_path;
 };
 
 struct DeleteNodeCommand {
@@ -47,4 +54,8 @@ struct CreateNodeCommand {
         SceneNodeType nodeType;
 };
 
-using PendingCommand = std::variant<DeleteNodeCommand, RenameNodeCommand, CreateNodeCommand>;
+struct DeleteFileCommand {
+        std::string path;
+};
+
+using PendingCommand = std::variant<DeleteNodeCommand, RenameNodeCommand, CreateNodeCommand, DeleteFileCommand>;

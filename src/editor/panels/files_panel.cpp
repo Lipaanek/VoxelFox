@@ -4,11 +4,13 @@
 #include "core/editor_ui/tree_view.hpp"
 #include "core/file_system/file_system_filtering.hpp"
 #include "core/util/util.hpp"
+#include "editor/editor_context.hpp"
+#include "editor/events/scene_events.hpp"
 #include "editor/resources/editor_icons.hpp"
 #include "editor/widgets/drop_file_widget.hpp"
 
-FilesPanel::FilesPanel()
-        : Panel("Files") {
+FilesPanel::FilesPanel(EditorContext& editorContext)
+        : Panel("Files"), m_editorContext(editorContext) {
 }
 
 void FilesPanel::drawFile(const std::filesystem::directory_entry& file) {
@@ -33,12 +35,15 @@ void FilesPanel::drawFile(const std::filesystem::directory_entry& file) {
                 .onSelect = [] {
                         Util::Log::log("File selected");
                 },
-                .drawContextMenu = [file] {
+                .drawContextMenu = [file, this] {
                         if (!ImGui::BeginPopupContextItem("##FileContextMenu", ImGuiPopupFlags_MouseButtonRight)) {
                                 return;
                         }
 
-                        ImGui::MenuItem("Delete");
+                        if (ImGui::MenuItem("Delete")) {
+                                m_editorContext.s_eventBus.emit("editor.file.delete_request",
+                                        DeleteFileRequested { file.path().string() });
+                        }
 
                         ImGui::EndPopup();
                 },
