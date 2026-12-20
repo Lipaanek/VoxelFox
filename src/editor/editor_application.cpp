@@ -65,27 +65,6 @@ EditorApplication::EditorApplication(
         auto scene = std::make_unique<Scene>();
         auto root = std::make_unique<Node3D>("Root");
 
-        // const MeshAssetRefs assetRefs{
-        //         .objectFile = R"(C:\Users\lipov\Downloads\Studanka2\Studanka2.obj)",
-        //         .materialFile = ""
-        // };
-        //
-        // if (assetRefs.objectFile.empty()) {
-        //         Util::Log::error("Set the editor test mesh OBJ path before loading a mesh");
-        // } else {
-        //         const auto meshResource = scene->getResourceManager().create<MeshResource>(
-        //                 [&assetRefs](MeshResource &resource) {
-        //                         return resource.loadFromFiles(assetRefs);
-        //                 }
-        //         );
-        //
-        //         if (meshResource) {
-        //                 auto mesh = std::make_unique<MeshInstance3D>("Test Mesh");
-        //                 mesh->setMesh(meshResource->getID());
-        //                 root->addChild(std::move(mesh));
-        //         }
-        // }
-
         scene->setRoot(std::move(root));
         setScene(std::move(scene));
 }

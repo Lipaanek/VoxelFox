@@ -97,6 +97,28 @@ void InputSystem::setEditorDefaultBindings() {
         this->addBinding("zoom", {ActionType::Axis, InputSource::ScrollAxis, 0, 0, 1}, scope);
 }
 
+void InputSystem::setGameDefaultBindings() {
+        constexpr auto scope = InputMapScope::Runtime;
+        this->addBinding("move_forward", {ActionType::Bool, InputSource::Key, GLFW_KEY_W}, scope);
+        this->addBinding("move_forward", {ActionType::Bool, InputSource::Key, GLFW_KEY_UP}, scope);
+        this->addBinding("move_back", {ActionType::Bool, InputSource::Key, GLFW_KEY_S}, scope);
+        this->addBinding("move_back", {ActionType::Bool, InputSource::Key, GLFW_KEY_DOWN}, scope);
+        this->addBinding("move_left", {ActionType::Bool, InputSource::Key, GLFW_KEY_A}, scope);
+        this->addBinding("move_left", {ActionType::Bool, InputSource::Key, GLFW_KEY_LEFT}, scope);
+        this->addBinding("move_right", {ActionType::Bool, InputSource::Key, GLFW_KEY_D}, scope);
+        this->addBinding("move_right", {ActionType::Bool, InputSource::Key, GLFW_KEY_RIGHT}, scope);
+        this->addBinding("move_up", {ActionType::Bool, InputSource::Key, GLFW_KEY_SPACE}, scope);
+
+        this->addBinding(
+                "rotate_focus",
+                {.s_type = ActionType::Bool, .s_src = InputSource::MouseButton, .s_key = 0, .s_button = GLFW_MOUSE_BUTTON_RIGHT},
+                scope
+        );
+
+        this->addBinding("look_x", {ActionType::Axis, InputSource::MouseAxis, 0, 0, 0}, scope);
+        this->addBinding("look_y", {ActionType::Axis, InputSource::MouseAxis, 0, 0, 1}, scope);
+}
+
 void InputSystem::addBinding(
         const std::string &name,
         const Binding &binding,

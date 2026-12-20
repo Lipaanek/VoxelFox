@@ -20,6 +20,8 @@ Environment::Environment(const EnvironmentObjects &objects)
                         .inputMapScope = objects.s_inputMapScope,
                 }
         );
+
+        m_inputSystem.setGameDefaultBindings();
 }
 
 void Environment::update(const float dt) {

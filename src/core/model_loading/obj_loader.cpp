@@ -30,7 +30,7 @@ namespace {
         };
 
         std::string directoryOf(const std::string &path) {
-                size_t slash = path.find_last_of("/\\");
+                const size_t slash = path.find_last_of("/\\");
                 if (slash == std::string::npos)
                         return "";
                 return path.substr(0, slash + 1);
@@ -46,7 +46,7 @@ namespace {
         }
 
         // OBJ indices are 1-based; negative indices count back from the end.
-        int resolveIndex(int index, size_t count) {
+        int resolveIndex(const int index, const size_t count) {
                 if (index > 0)
                         return index - 1;
                 return static_cast<int>(count) + index;
@@ -61,19 +61,19 @@ namespace {
                 return resolved;
         }
 
-        // Parse a face index token: "v", "v/vt", "v//vn" or "v/vt/vn".
-        // A missing component leaves that index at 0 (meaning "not referenced").
+        // Parse a face index token: "v", "v/vt", "v//vn" or "v/vt/vn"
+        // A missing component leaves that index at 0 (meaning "not referenced")
         bool parseIndexToken(const std::string &token, int &pos, int &uv, int &norm) {
                 pos = uv = norm = 0;
 
-                size_t first = token.find('/');
-                size_t second = (first == std::string::npos) ? std::string::npos : token.find('/', first + 1);
+                const size_t first = token.find('/');
+                const size_t second = (first == std::string::npos) ? std::string::npos : token.find('/', first + 1);
 
                 try {
                         pos = std::stoi(token.substr(0, first));
 
                         if (first != std::string::npos) {
-                                size_t uvEnd = (second == std::string::npos) ? token.size() : second;
+                                const size_t uvEnd = (second == std::string::npos) ? token.size() : second;
                                 std::string uvStr = token.substr(first + 1, uvEnd - first - 1);
                                 if (!uvStr.empty())
                                         uv = std::stoi(uvStr);

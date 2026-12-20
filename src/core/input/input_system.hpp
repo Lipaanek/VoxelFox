@@ -57,6 +57,8 @@ public:
 
         void setEditorDefaultBindings();
 
+        void setGameDefaultBindings();
+
         void addBinding(
                 const std::string &name,
                 const Binding &binding,

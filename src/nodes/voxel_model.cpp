@@ -88,16 +88,7 @@ void VoxelModel::voxelize(const MeshData &mesh) {
         }
 
         for (const auto &voxel: gpuVoxels) {
-                const glm::ivec3 gridPos = worldToGrid(voxel.position);
-
-                const VoxelHash hash = computeHash(gridPos);
-
-                if (m_voxelSet.contains(hash))
-                        continue;
-
-                m_voxelSet.insert(hash);
-                m_voxelPositions.push_back(gridPos);
-                m_voxelColors.push_back(voxel.color);
+                addVoxel(voxel.position, voxel.color);
         }
 
         this->m_status = ModelStatus::Unbaked;
