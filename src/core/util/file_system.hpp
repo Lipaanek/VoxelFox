@@ -20,6 +20,8 @@ namespace Util {
 
         bool isDirectory(const Path &path);
 
+        bool hasChildren(const Path &path);
+
         class File {
         public:
                 explicit File(Path path);

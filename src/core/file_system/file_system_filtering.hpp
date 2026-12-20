@@ -40,5 +40,6 @@ inline auto filter = FileSystemFilter{
 };
 
 namespace FileFiltering {
+        bool hasExtension(const Path &path, const std::string &extension);
         bool isExcluded(const Path &path);
 }

@@ -22,11 +22,14 @@ TEST_CASE("Filesystem utilities create and edit directory contents") {
         / ("voxelfox_file_system_tests_" + std::to_string(suffix));
 
     Util::Directory project(root);
+    REQUIRE_FALSE(Util::hasChildren(root));
 
     const std::vector<std::uint8_t> imageData{0x89, 0x50, 0x4e, 0x47};
 
     project.folder("assets").folder("textures").file("player.bin", imageData);
     project.folder("config").file("settings.ini", "volume=0.8\n");
+    REQUIRE(Util::hasChildren(root));
+    REQUIRE_FALSE(Util::hasChildren(root / "config" / "settings.ini"));
 
     std::ifstream image(root / "assets" / "textures" / "player.bin", std::ios::binary);
 

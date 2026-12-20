@@ -4,6 +4,10 @@
 #include <algorithm>
 
 namespace FileFiltering {
+        bool hasExtension(const std::filesystem::__cxx11::path &path, const std::string &extension) {
+                return path.extension().string() == extension;
+        }
+
         bool isExcluded(const std::filesystem::__cxx11::path &path) {
                 const auto contains = [](const auto &list, const std::string &value) -> bool {
                         return std::ranges::find(list, value) != list.end();
@@ -21,10 +25,10 @@ namespace FileFiltering {
                 if (contains(filter.s_excludedFiles, filename))
                         return true;
 
-                const auto extension = path.extension().string();
-
-                if (contains(filter.s_excludedExtensions, extension))
-                        return true;
+                for (const auto &extension : filter.s_excludedExtensions) {
+                        if (hasExtension(path, extension))
+                                return true;
+                }
 
                 if (!filter.s_showHiddenFiles && !filename.empty() && filename[0] == '.')
                         return true;

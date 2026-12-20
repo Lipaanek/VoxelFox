@@ -4,20 +4,7 @@
 #include "core/editor_ui/tree_view.hpp"
 #include "core/file_system/file_system_filtering.hpp"
 #include "core/util/util.hpp"
-
-namespace {
-        bool hasVisibleChildren(const std::filesystem::path &dir) {
-                if (!std::filesystem::is_directory(dir))
-                        return false;
-
-                for (const auto& entry : std::filesystem::directory_iterator(dir)) {
-                        if (!FileFiltering::isExcluded(entry.path()))
-                                return true;
-                }
-
-                return false;
-        }
-}
+#include "editor/resources/editor_icons.hpp"
 
 FilesPanel::FilesPanel()
         : Panel("Files") {
@@ -27,11 +14,19 @@ void FilesPanel::drawFile(const std::filesystem::directory_entry& file) {
         const std::string itemId = file.path().string();
         const std::string label = file.path().filename().string();
 
+        TextureID iconID = 0;
+        if (FileFiltering::hasExtension(file.path(), ".lua"))
+                iconID = EditorIcons::getIconByName("script_file");
+        else if (Util::isDirectory(file.path()))
+                iconID = EditorIcons::getIconByName("dir");
+        else
+                iconID = EditorIcons::getIconByName("file");
+
         const EditorUI::TreeView::Item item {
                 .id = itemId,
                 .label = label.c_str(),
-                .icon = ImTextureRef{},
-                .hasChildren = hasVisibleChildren(file.path()),
+                .icon = ImTextureRef {iconID},
+                .hasChildren = Util::hasChildren(file.path()),
                 .selected = false,
                 .defaultOpen = true,
                 .onSelect = [] {

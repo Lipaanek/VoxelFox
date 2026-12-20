@@ -11,6 +11,16 @@ TEST_CASE("extension file filtering") {
         );
 }
 
+TEST_CASE("file extension matching") {
+    REQUIRE(FileFiltering::hasExtension(
+        std::filesystem::__cxx11::u8path("scripts/main.lua"), ".lua") == true
+        );
+
+    REQUIRE(FileFiltering::hasExtension(
+        std::filesystem::__cxx11::u8path("scripts/main.txt"), ".lua") == false
+        );
+}
+
 TEST_CASE("directory file filtering") {
     REQUIRE(FileFiltering::isExcluded(
         std::filesystem::__cxx11::u8path("root/.engine/")) == true

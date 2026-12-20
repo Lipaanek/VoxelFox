@@ -55,6 +55,13 @@ namespace Util {
                 return std::filesystem::is_directory(path);
         }
 
+        bool hasChildren(const Path &path) {
+                if (!std::filesystem::is_directory(path))
+                        return false;
+
+                return std::filesystem::directory_iterator(path) != std::filesystem::directory_iterator();
+        }
+
         File::File(Path path) : path_(std::move(path)) {
                 if (this->path_.empty())
                         throw std::invalid_argument("File path cannot be empty");
