@@ -2,10 +2,19 @@
 
 #include "../util/file_system.hpp"
 #include <algorithm>
+#include <cctype>
 
 namespace FileFiltering {
         bool hasExtension(const std::filesystem::__cxx11::path &path, const std::string &extension) {
-                return path.extension().string() == extension;
+                std::string pathExtension = path.extension().string();
+                std::string expectedExtension = extension;
+                const auto lowercase = [](const unsigned char character) {
+                        return static_cast<char>(std::tolower(character));
+                };
+
+                std::ranges::transform(pathExtension, pathExtension.begin(), lowercase);
+                std::ranges::transform(expectedExtension, expectedExtension.begin(), lowercase);
+                return pathExtension == expectedExtension;
         }
 
         bool isExcluded(const std::filesystem::__cxx11::path &path) {
@@ -30,8 +39,15 @@ namespace FileFiltering {
                                 return true;
                 }
 
-                if (!filter.s_showHiddenFiles && !filename.empty() && filename[0] == '.')
-                        return true;
+                if (!filter.s_showHiddenFiles && !filename.empty() && filename[0] == '.') {
+                        std::error_code error;
+                        const bool visibleHiddenDirectory =
+                                contains(filter.s_visibleHiddenDirectories, filename)
+                                && std::filesystem::is_directory(path, error)
+                                && !error;
+                        if (!visibleHiddenDirectory)
+                                return true;
+                }
 
                 return false;
         }

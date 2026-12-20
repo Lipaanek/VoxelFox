@@ -5,6 +5,7 @@
 #include "core/file_system/file_system_filtering.hpp"
 #include "core/util/util.hpp"
 #include "editor/resources/editor_icons.hpp"
+#include "editor/widgets/drop_file_widget.hpp"
 
 FilesPanel::FilesPanel()
         : Panel("Files") {
@@ -22,7 +23,7 @@ void FilesPanel::drawFile(const std::filesystem::directory_entry& file) {
         else
                 iconID = EditorIcons::getIconByName("file");
 
-        const EditorUI::TreeView::Item item {
+        EditorUI::TreeView::Item item {
                 .id = itemId,
                 .label = label.c_str(),
                 .icon = ImTextureRef {iconID},
@@ -40,8 +41,23 @@ void FilesPanel::drawFile(const std::filesystem::directory_entry& file) {
                         ImGui::MenuItem("Delete");
 
                         ImGui::EndPopup();
-                }
+                },
+                .drawTrailingWidget = {},
+                .drawDragDropSource = {}
         };
+
+        if (file.is_regular_file()) {
+                item.drawDragDropSource = [file] {
+                        const std::string path = file.path().string();
+                        const std::string filename = file.path().filename().string();
+                        ImGui::SetDragDropPayload(
+                                DropFileWidget::PayloadType.data(),
+                                path.c_str(),
+                                path.size() + 1
+                        );
+                        ImGui::TextUnformatted(filename.c_str());
+                };
+        }
 
         EditorUI::TreeView::draw(item, [this, &file] {
                 if (!file.is_directory())

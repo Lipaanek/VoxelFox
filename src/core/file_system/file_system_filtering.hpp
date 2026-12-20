@@ -9,6 +9,7 @@ struct FileSystemFilter {
         std::vector<std::string> s_excludedDirectories{};
         std::vector<std::string> s_excludedFiles{};
         std::vector<std::string> s_excludedExtensions{};
+        std::vector<std::string> s_visibleHiddenDirectories{};
         bool s_showHiddenFiles = false;
 };
 
@@ -19,7 +20,7 @@ inline auto filter = FileSystemFilter{
                 "build",
                 "bin",
                 "obj",
-                ".engine",
+                "meshes",
         },
 
         .s_excludedFiles = {
@@ -34,6 +35,10 @@ inline auto filter = FileSystemFilter{
                 ".exe",
                 ".pdb",
                 ".vfp",
+        },
+
+        .s_visibleHiddenDirectories = {
+                ".engine",
         },
 
         .s_showHiddenFiles = false,

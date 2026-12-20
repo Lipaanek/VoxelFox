@@ -18,6 +18,7 @@ namespace EditorUI::TreeView {
                 std::function<void()> onSelect;
                 std::function<void()> drawContextMenu;
                 std::function<void()> drawTrailingWidget;
+                std::function<void()> drawDragDropSource;
         };
 
         template<typename DrawChildren>
@@ -59,6 +60,11 @@ namespace EditorUI::TreeView {
                 );
                 if ((clicked || ImGui::IsItemClicked(ImGuiMouseButton_Right)) && item.onSelect)
                         item.onSelect();
+
+                if (item.drawDragDropSource && ImGui::BeginDragDropSource()) {
+                        item.drawDragDropSource();
+                        ImGui::EndDragDropSource();
+                }
 
                 if (item.drawContextMenu)
                         item.drawContextMenu();

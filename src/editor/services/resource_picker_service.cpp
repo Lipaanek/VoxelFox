@@ -131,6 +131,14 @@ std::vector<ResourcePickerEntry> ResourcePickerService::list(
         return entries;
 }
 
+std::optional<std::vector<std::string>> ResourcePickerService::supportedExtensions(const NodePropertyResourceType resourceType) const {
+        const auto category = m_categories.find(resourceType);
+        if (category == m_categories.end())
+                return std::nullopt;
+
+        return category->second.extensions;
+}
+
 std::optional<ResourceID> ResourcePickerService::resolve(
         const NodePropertyResourceType resourceType,
         const Path &path

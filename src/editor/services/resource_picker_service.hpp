@@ -51,6 +51,8 @@ public:
 
         [[nodiscard]] std::vector<ResourcePickerEntry> list(NodePropertyResourceType resourceType) const;
 
+        [[nodiscard]] std::optional<std::vector<std::string>> supportedExtensions(NodePropertyResourceType resourceType) const;
+
         [[nodiscard]] std::optional<ResourceID> resolve(NodePropertyResourceType resourceType,const Path &path);
 
         [[nodiscard]] std::optional<std::string> getName(ResourceID resourceID);

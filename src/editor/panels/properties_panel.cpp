@@ -21,6 +21,7 @@
 #include "core/util/util.hpp"
 #include "editor/editor_context.hpp"
 #include "editor/services/resource_picker_service.hpp"
+#include "editor/widgets/drop_file_widget.hpp"
 #include "nodes/node.hpp"
 #include "nodes/node_properties.hpp"
 
@@ -74,7 +75,7 @@ namespace {
         bool drawResourcePicker(
                 const NodePropertyDescriptor &property,
                 std::any &value,
-                ResourcePickerRenderContext &context
+                const ResourcePickerRenderContext &context
         ) {
                 auto *resourceID = std::any_cast<ResourceID>(&value);
                 if (!resourceID)
@@ -158,6 +159,22 @@ namespace {
                         }
 
                         ImGui::EndPopup();
+                }
+
+                if (const auto extensions = context.service.supportedExtensions(property.resourceType)) {
+                        DropFileWidget dropFileWidget(*extensions);
+                        dropFileWidget.render();
+
+                        if (const auto &droppedPath = dropFileWidget.droppedPath(); droppedPath) {
+                                const auto resolved = context.service.resolve(
+                                        property.resourceType,
+                                        *droppedPath
+                                );
+                                if (resolved) {
+                                        *resourceID = *resolved;
+                                        return true;
+                                }
+                        }
                 }
 
                 return false;

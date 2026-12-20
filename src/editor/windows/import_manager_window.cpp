@@ -9,6 +9,7 @@
 ImportManagerWindow::ImportManagerWindow(EditorContext& editorContext)
         : GuiWindow("Import Manager", ImGuiWindowFlags_NoDocking),
           m_editorContext(editorContext) {
+
         i_engineEventBus.subscribe<FilesDroppedEvent>(
                 "engine.input.files_dropped",
                 [this](const FilesDroppedEvent& event) {

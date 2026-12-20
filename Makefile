@@ -108,6 +108,7 @@ SRCS = \
 	src/editor/services/import_manager_service.cpp \
 	src/editor/services/resource_picker_service.cpp \
 	src/editor/services/scene_saver_service.cpp \
+	src/editor/widgets/drop_file_widget.cpp \
 	src/editor/popups/rename_popup.cpp \
 	src/editor/popups/add_node_popup.cpp \
 	src/editor/services/key_shortcuts.cpp \
