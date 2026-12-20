@@ -1,9 +1,6 @@
 #include "scene.hpp"
 
 #include <iostream>
-#include <utility>
-
-#include "../events/node_events.hpp"
 #include "../../nodes/node3d.hpp"
 
 namespace {
