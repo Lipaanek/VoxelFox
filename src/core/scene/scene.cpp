@@ -35,8 +35,7 @@ void Scene::printTree() const {
                 return;
         }
 
-        auto printNode = [&](auto &&self, const Node *node,
-                             const std::string &prefix, const bool isLast) -> void {
+        auto printNode = [&](auto &&self, const Node *node, const std::string &prefix, const bool isLast) -> void {
                 std::cout << prefix
                                 << (isLast ? "└── " : "├── ")
                                 << node->getName() << '\n';
