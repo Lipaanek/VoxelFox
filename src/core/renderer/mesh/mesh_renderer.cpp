@@ -28,8 +28,8 @@ void MeshRenderer::render(const FrameRenderData &frameData, Scene &scene) {
         this->uploadLights(frameData);
 
         const glm::mat4 viewProjection = frameData.camera.projection * frameData.camera.view;
-        this->m_program.setUniform("u_viewProjection", viewProjection);
 
+        this->m_program.setUniform("u_viewProjection", viewProjection);
         this->m_program.setUniform("u_cameraPos", frameData.camera.position);
 
         std::unordered_map<ResourceID, std::vector<MeshRenderInstance> > instances;

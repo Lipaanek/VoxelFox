@@ -366,7 +366,7 @@ namespace VoxelFoxFileHandler {
                                 continue;
                         }
 
-                        if (rawContent.front() == '#' || rawContent.front() == ';') {
+                        if (rawContent.front() == '#') {
                                 std::string_view text = rawContent.substr(1);
                                 if (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) {
                                         text.remove_prefix(1);

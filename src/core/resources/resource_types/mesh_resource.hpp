@@ -26,10 +26,10 @@ private:
 
         Layout m_layout3D = {
                 {
-                        {.location = 0, .size = 3, .type = GL_FLOAT, .offset = offsetof(Vertex, s_position)},
-                        {.location = 1, .size = 3, .type = GL_FLOAT, .offset = offsetof(Vertex, s_normal)},
-                        {.location = 2, .size = 2, .type = GL_FLOAT, .offset = offsetof(Vertex, s_texCoord)},
-                        {.location = 3, .size = 3, .type = GL_FLOAT, .offset = offsetof(Vertex, s_color)},
+                        {.location = 0, .size = 3, .type = GL_FLOAT, .offset = offsetof(Vertex, s_position)}, // Vertex positions
+                        {.location = 1, .size = 3, .type = GL_FLOAT, .offset = offsetof(Vertex, s_normal)}, // Vertex normals
+                        {.location = 2, .size = 2, .type = GL_FLOAT, .offset = offsetof(Vertex, s_texCoord)}, // Vertex UVs
+                        {.location = 3, .size = 3, .type = GL_FLOAT, .offset = offsetof(Vertex, s_color)}, // Vertex colors
                 },
                 sizeof(Vertex)
         };

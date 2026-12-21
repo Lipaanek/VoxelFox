@@ -1,7 +1,5 @@
 #include "project_file_handler.hpp"
-
 #include <utility>
-
 #include "core/file_system/voxelfox_file_handler.hpp"
 
 ProjectFileHandler::ProjectFileHandler(ProjectFile projectFile)
@@ -13,8 +11,7 @@ ProjectFileEnvironment ProjectFileHandler::getEnv() const {
 }
 
 void ProjectFileHandler::load() const {
-        const Document document =
-                        VoxelFoxFileHandler::readFile(m_projectFile.file);
+        const Document document = VoxelFoxFileHandler::readFile(m_projectFile.file);
 
         std::unordered_map<std::string, ProjectSection> environment;
         for (const auto &element: document) {
@@ -25,8 +22,7 @@ void ProjectFileHandler::load() const {
 
                 ProjectSection &section = environment[sourceSection->name];
                 for (const auto &sectionElement: sourceSection->elements) {
-                        const auto *field = std::get_if<Field>(&sectionElement);
-                        if (field) {
+                        if (const auto *field = std::get_if<Field>(&sectionElement)) {
                                 section.insert_or_assign(field->name, field->fieldValue);
                         }
                 }
@@ -35,11 +31,11 @@ void ProjectFileHandler::load() const {
         m_projectFile.environment = std::move(environment);
 }
 
-void ProjectFileHandler::setEnvironment(ProjectFileEnvironment env) {
+void ProjectFileHandler::setEnvironment(ProjectFileEnvironment env) const {
         this->m_projectFile.environment = std::move(env);
 }
 
-void ProjectFileHandler::load(const Path &filePath) {
+void ProjectFileHandler::load(const Path &filePath) const {
         ProjectFile pendingProject{
                 .file = Util::File(filePath),
                 .environment = {}
@@ -51,11 +47,11 @@ void ProjectFileHandler::load(const Path &filePath) {
         m_projectFile = std::move(pendingProject);
 }
 
-void ProjectFileHandler::addSection(const std::string &sectionName) {
+void ProjectFileHandler::addSection(const std::string &sectionName) const {
         m_projectFile.environment.try_emplace(sectionName);
 }
 
-void ProjectFileHandler::removeSection(const std::string &sectionName) {
+void ProjectFileHandler::removeSection(const std::string &sectionName) const {
         m_projectFile.environment.erase(sectionName);
 }
 
@@ -63,7 +59,7 @@ void ProjectFileHandler::addVariable(
         const std::string &sectionName,
         const std::string &variableName,
         const VariableValue &value
-) {
+) const {
         const auto section = m_projectFile.environment.find(sectionName);
         if (section == m_projectFile.environment.end()) return;
 
@@ -73,7 +69,7 @@ void ProjectFileHandler::addVariable(
 void ProjectFileHandler::removeVariable(
         const std::string &sectionName,
         const std::string &variableName
-) {
+) const {
         const auto section = m_projectFile.environment.find(sectionName);
         if (section == m_projectFile.environment.end()) return;
 

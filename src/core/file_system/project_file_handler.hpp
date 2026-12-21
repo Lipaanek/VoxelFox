@@ -20,17 +20,17 @@ public:
 
         void load() const;
 
-        void load(const Path &filePath);
+        void load(const Path &filePath) const;
 
         void save() const;
 
-        void setEnvironment(ProjectFileEnvironment env);
+        void setEnvironment(ProjectFileEnvironment env) const;
 
-        void addVariable(const std::string &sectionName, const std::string &variableName, const VariableValue &value);
+        void addVariable(const std::string &sectionName, const std::string &variableName, const VariableValue &value) const;
 
-        void removeVariable(const std::string &sectionName, const std::string &variableName);
+        void removeVariable(const std::string &sectionName, const std::string &variableName) const;
 
-        void addSection(const std::string &sectionName);
+        void addSection(const std::string &sectionName) const;
 
-        void removeSection(const std::string &sectionName);
+        void removeSection(const std::string &sectionName) const;
 };

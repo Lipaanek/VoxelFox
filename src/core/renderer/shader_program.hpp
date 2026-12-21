@@ -43,50 +43,27 @@ public:
 
         // Overloads for uniforms
         void setUniform(const std::string &name, bool value);
-
         void setUniform(const std::string &name, int value);
-
         void setUniform(const std::string &name, unsigned int value);
-
         void setUniform(const std::string &name, float value);
-
         void setUniform(const std::string &name, const glm::vec2 &value);
-
         void setUniform(const std::string &name, const glm::vec3 &value);
-
         void setUniform(const std::string &name, const glm::vec4 &value);
-
         void setUniform(const std::string &name, const glm::mat2 &value);
-
         void setUniform(const std::string &name, const glm::mat3 &value);
-
         void setUniform(const std::string &name, const glm::mat4 &value);
-
         void setUniform(const std::string &name, const glm::mat2x3 &value);
-
         void setUniform(const std::string &name, const glm::mat2x4 &value);
-
         void setUniform(const std::string &name, const glm::mat3x2 &value);
-
         void setUniform(const std::string &name, const glm::mat3x4 &value);
-
         void setUniform(const std::string &name, const glm::mat4x2 &value);
-
         void setUniform(const std::string &name, const glm::mat4x3 &value);
-
         void setUniform(const std::string &name, const std::vector<int> &value);
-
         void setUniform(const std::string &name, const std::vector<float> &value);
-
         void setUniform(const std::string &name, const std::vector<glm::vec2> &value);
-
         void setUniform(const std::string &name, const std::vector<glm::vec3> &value);
-
         void setUniform(const std::string &name, const std::vector<glm::vec4> &value);
-
         void setUniform(const std::string &name, const std::vector<glm::mat2> &value);
-
         void setUniform(const std::string &name, const std::vector<glm::mat3> &value);
-
         void setUniform(const std::string &name, const std::vector<glm::mat4> &value);
 };
